@@ -1,0 +1,5216 @@
+{
+  "n_videos": 1013,
+  "groups": [
+    {
+      "split": "ranking",
+      "sensor_folder": "HSI-NIR",
+      "sensor": "NIR",
+      "is_false_color": false,
+      "videos": 2,
+      "zips": 0,
+      "folders": 2,
+      "inspected": 0,
+      "broken": 0,
+      "errors": 0,
+      "frames": 493,
+      "with_groundtruth": 0,
+      "with_init_rect": 2,
+      "bit_depths": {},
+      "frame_sizes": {},
+      "gb": 0.976
+    },
+    {
+      "split": "ranking",
+      "sensor_folder": "HSI-NIR-Falsecolor",
+      "sensor": "NIR",
+      "is_false_color": true,
+      "videos": 2,
+      "zips": 0,
+      "folders": 2,
+      "inspected": 0,
+      "broken": 0,
+      "errors": 0,
+      "frames": 493,
+      "with_groundtruth": 0,
+      "with_init_rect": 2,
+      "bit_depths": {},
+      "frame_sizes": {},
+      "gb": 0.016
+    },
+    {
+      "split": "ranking",
+      "sensor_folder": "HSI-RedNIR",
+      "sensor": "RedNIR",
+      "is_false_color": false,
+      "videos": 1,
+      "zips": 0,
+      "folders": 1,
+      "inspected": 0,
+      "broken": 0,
+      "errors": 0,
+      "frames": 270,
+      "with_groundtruth": 0,
+      "with_init_rect": 1,
+      "bit_depths": {},
+      "frame_sizes": {},
+      "gb": 0.24
+    },
+    {
+      "split": "ranking",
+      "sensor_folder": "HSI-RedNIR-Falsecolor",
+      "sensor": "RedNIR",
+      "is_false_color": true,
+      "videos": 1,
+      "zips": 0,
+      "folders": 1,
+      "inspected": 0,
+      "broken": 0,
+      "errors": 0,
+      "frames": 270,
+      "with_groundtruth": 0,
+      "with_init_rect": 1,
+      "bit_depths": {},
+      "frame_sizes": {},
+      "gb": 0.008
+    },
+    {
+      "split": "ranking",
+      "sensor_folder": "HSI-VIS",
+      "sensor": "VIS",
+      "is_false_color": false,
+      "videos": 2,
+      "zips": 0,
+      "folders": 2,
+      "inspected": 0,
+      "broken": 0,
+      "errors": 0,
+      "frames": 812,
+      "with_groundtruth": 0,
+      "with_init_rect": 2,
+      "bit_depths": {},
+      "frame_sizes": {},
+      "gb": 0.698
+    },
+    {
+      "split": "ranking",
+      "sensor_folder": "HSI-VIS-Falsecolor",
+      "sensor": "VIS",
+      "is_false_color": true,
+      "videos": 2,
+      "zips": 0,
+      "folders": 2,
+      "inspected": 0,
+      "broken": 0,
+      "errors": 0,
+      "frames": 812,
+      "with_groundtruth": 0,
+      "with_init_rect": 2,
+      "bit_depths": {},
+      "frame_sizes": {},
+      "gb": 0.031
+    },
+    {
+      "split": "training",
+      "sensor_folder": "HSI-NIR",
+      "sensor": "NIR",
+      "is_false_color": false,
+      "videos": 125,
+      "zips": 125,
+      "folders": 0,
+      "inspected": 1,
+      "broken": 0,
+      "errors": 0,
+      "frames": 626,
+      "with_groundtruth": 0,
+      "with_init_rect": 1,
+      "bit_depths": {
+        "16": 1
+      },
+      "frame_sizes": {
+        "2045x1080": 1
+      },
+      "gb": 108.938
+    },
+    {
+      "split": "training",
+      "sensor_folder": "HSI-NIR-FalseColor",
+      "sensor": "NIR",
+      "is_false_color": true,
+      "videos": 125,
+      "zips": 125,
+      "folders": 0,
+      "inspected": 125,
+      "broken": 0,
+      "errors": 0,
+      "frames": 39700,
+      "with_groundtruth": 98,
+      "with_init_rect": 27,
+      "bit_depths": {
+        "8": 125
+      },
+      "frame_sizes": {
+        "409x216": 26,
+        "452x223": 1,
+        "495x256": 6,
+        "493x256": 39,
+        "473x248": 26,
+        "466x242": 9,
+        "471x248": 11,
+        "473x241": 1,
+        "474x242": 1,
+        "504x256": 4,
+        "468x236": 1
+      },
+      "gb": 1.248
+    },
+    {
+      "split": "training",
+      "sensor_folder": "HSI-RedNIR",
+      "sensor": "RedNIR",
+      "is_false_color": false,
+      "videos": 73,
+      "zips": 73,
+      "folders": 0,
+      "inspected": 1,
+      "broken": 1,
+      "errors": 0,
+      "frames": 0,
+      "with_groundtruth": 0,
+      "with_init_rect": 0,
+      "bit_depths": {},
+      "frame_sizes": {},
+      "gb": 68.512
+    },
+    {
+      "split": "training",
+      "sensor_folder": "HSI-RedNIR-FalseColor",
+      "sensor": "RedNIR",
+      "is_false_color": true,
+      "videos": 73,
+      "zips": 73,
+      "folders": 0,
+      "inspected": 73,
+      "broken": 0,
+      "errors": 0,
+      "frames": 31512,
+      "with_groundtruth": 55,
+      "with_init_rect": 18,
+      "bit_depths": {
+        "8": 73
+      },
+      "frame_sizes": {
+        "512x272": 73
+      },
+      "gb": 1.001
+    },
+    {
+      "split": "training",
+      "sensor_folder": "HSI-VIS",
+      "sensor": "VIS",
+      "is_false_color": false,
+      "videos": 207,
+      "zips": 207,
+      "folders": 0,
+      "inspected": 6,
+      "broken": 0,
+      "errors": 0,
+      "frames": 4802,
+      "with_groundtruth": 6,
+      "with_init_rect": 6,
+      "bit_depths": {
+        "16": 6
+      },
+      "frame_sizes": {
+        "2048x1024": 6
+      },
+      "gb": 145.521
+    },
+    {
+      "split": "training",
+      "sensor_folder": "HSI-VIS-FalseColor",
+      "sensor": "VIS",
+      "is_false_color": true,
+      "videos": 207,
+      "zips": 207,
+      "folders": 0,
+      "inspected": 207,
+      "broken": 0,
+      "errors": 0,
+      "frames": 95962,
+      "with_groundtruth": 177,
+      "with_init_rect": 31,
+      "bit_depths": {
+        "8": 207
+      },
+      "frame_sizes": {
+        "471x207": 1,
+        "512x256": 86,
+        "465x210": 1,
+        "475x220": 1,
+        "469x220": 1,
+        "480x256": 1,
+        "494x240": 1,
+        "512x272": 59,
+        "477x230": 1,
+        "463x256": 3,
+        "277x140": 2,
+        "261x148": 2,
+        "351x167": 6,
+        "317x148": 1,
+        "384x157": 1,
+        "363x200": 1,
+        "291x120": 1,
+        "493x207": 1,
+        "297x142": 1,
+        "500x240": 1,
+        "446x224": 3,
+        "341x186": 1,
+        "493x232": 1,
+        "496x256": 2,
+        "500x256": 4,
+        "492x256": 2,
+        "502x256": 1,
+        "505x256": 1,
+        "508x256": 1,
+        "504x256": 1,
+        "490x256": 3,
+        "495x255": 2,
+        "385x206": 2,
+        "487x200": 1,
+        "465x205": 1,
+        "511x256": 1,
+        "486x253": 1,
+        "475x236": 1,
+        "371x171": 3,
+        "271x135": 1,
+        "438x256": 1,
+        "228x121": 1
+      },
+      "gb": 2.55
+    },
+    {
+      "split": "update",
+      "sensor_folder": "HSI-RedNIR",
+      "sensor": "RedNIR",
+      "is_false_color": false,
+      "videos": 18,
+      "zips": 18,
+      "folders": 0,
+      "inspected": 18,
+      "broken": 0,
+      "errors": 0,
+      "frames": 7804,
+      "with_groundtruth": 18,
+      "with_init_rect": 18,
+      "bit_depths": {
+        "16": 18
+      },
+      "frame_sizes": {
+        "2048x1088": 18
+      },
+      "gb": 18.044
+    },
+    {
+      "split": "update",
+      "sensor_folder": "HSI-VIS",
+      "sensor": "VIS",
+      "is_false_color": false,
+      "videos": 30,
+      "zips": 30,
+      "folders": 0,
+      "inspected": 0,
+      "broken": 0,
+      "errors": 0,
+      "frames": 0,
+      "with_groundtruth": 0,
+      "with_init_rect": 0,
+      "bit_depths": {},
+      "frame_sizes": {},
+      "gb": 24.022
+    },
+    {
+      "split": "update",
+      "sensor_folder": "HSI-VIS-FalseColor",
+      "sensor": "VIS",
+      "is_false_color": true,
+      "videos": 30,
+      "zips": 30,
+      "folders": 0,
+      "inspected": 30,
+      "broken": 0,
+      "errors": 0,
+      "frames": 13903,
+      "with_groundtruth": 30,
+      "with_init_rect": 30,
+      "bit_depths": {
+        "8": 30
+      },
+      "frame_sizes": {
+        "490x256": 3,
+        "475x236": 1,
+        "486x253": 1,
+        "500x256": 4,
+        "511x256": 1,
+        "465x205": 1,
+        "487x200": 1,
+        "495x255": 2,
+        "505x256": 1,
+        "504x256": 1,
+        "508x256": 1,
+        "502x256": 1,
+        "492x256": 2,
+        "496x256": 2,
+        "512x272": 1,
+        "477x230": 1,
+        "494x240": 1,
+        "480x256": 1,
+        "469x220": 1,
+        "512x256": 1,
+        "465x210": 1,
+        "475x220": 1
+      },
+      "gb": 0.543
+    },
+    {
+      "split": "validation",
+      "sensor_folder": "HSI-NIR",
+      "sensor": "NIR",
+      "is_false_color": false,
+      "videos": 22,
+      "zips": 0,
+      "folders": 22,
+      "inspected": 22,
+      "broken": 0,
+      "errors": 0,
+      "frames": 8727,
+      "with_groundtruth": 0,
+      "with_init_rect": 22,
+      "bit_depths": {
+        "16": 22
+      },
+      "frame_sizes": {
+        "2050x1090": 10,
+        "2045x1080": 12
+      },
+      "gb": 14.444
+    },
+    {
+      "split": "validation",
+      "sensor_folder": "HSI-NIR-FalseColor",
+      "sensor": "NIR",
+      "is_false_color": true,
+      "videos": 22,
+      "zips": 0,
+      "folders": 22,
+      "inspected": 0,
+      "broken": 0,
+      "errors": 0,
+      "frames": 8727,
+      "with_groundtruth": 0,
+      "with_init_rect": 22,
+      "bit_depths": {},
+      "frame_sizes": {},
+      "gb": 0.143
+    },
+    {
+      "split": "validation",
+      "sensor_folder": "HSI-RedNIR",
+      "sensor": "RedNIR",
+      "is_false_color": false,
+      "videos": 13,
+      "zips": 0,
+      "folders": 13,
+      "inspected": 13,
+      "broken": 0,
+      "errors": 0,
+      "frames": 3535,
+      "with_groundtruth": 0,
+      "with_init_rect": 13,
+      "bit_depths": {
+        "16": 13
+      },
+      "frame_sizes": {
+        "2048x1088": 13
+      },
+      "gb": 2.522
+    },
+    {
+      "split": "validation",
+      "sensor_folder": "HSI-RedNIR-FalseColor",
+      "sensor": "RedNIR",
+      "is_false_color": true,
+      "videos": 13,
+      "zips": 0,
+      "folders": 13,
+      "inspected": 0,
+      "broken": 0,
+      "errors": 0,
+      "frames": 3535,
+      "with_groundtruth": 0,
+      "with_init_rect": 13,
+      "bit_depths": {},
+      "frame_sizes": {},
+      "gb": 0.089
+    },
+    {
+      "split": "validation",
+      "sensor_folder": "HSI-VIS",
+      "sensor": "VIS",
+      "is_false_color": false,
+      "videos": 40,
+      "zips": 40,
+      "folders": 0,
+      "inspected": 40,
+      "broken": 0,
+      "errors": 0,
+      "frames": 14598,
+      "with_groundtruth": 0,
+      "with_init_rect": 40,
+      "bit_depths": {
+        "16": 40
+      },
+      "frame_sizes": {
+        "2048x1024": 27,
+        "2048x1088": 13
+      },
+      "gb": 20.662
+    },
+    {
+      "split": "validation",
+      "sensor_folder": "HSI-VIS-FalseColor",
+      "sensor": "VIS",
+      "is_false_color": true,
+      "videos": 5,
+      "zips": 0,
+      "folders": 5,
+      "inspected": 0,
+      "broken": 0,
+      "errors": 0,
+      "frames": 80,
+      "with_groundtruth": 0,
+      "with_init_rect": 0,
+      "bit_depths": {},
+      "frame_sizes": {},
+      "gb": 0.002
+    }
+  ],
+  "update": [
+    {
+      "sensor_folder": "HSI-VIS",
+      "sequence": "surround_person",
+      "status": "replaces",
+      "gt_changed": null,
+      "n_frames": null,
+      "n_frames_training": null
+    },
+    {
+      "sensor_folder": "HSI-VIS",
+      "sequence": "surround_car",
+      "status": "replaces",
+      "gt_changed": null,
+      "n_frames": null,
+      "n_frames_training": null
+    },
+    {
+      "sensor_folder": "HSI-VIS",
+      "sequence": "snow_tennis",
+      "status": "replaces",
+      "gt_changed": null,
+      "n_frames": null,
+      "n_frames_training": null
+    },
+    {
+      "sensor_folder": "HSI-VIS",
+      "sequence": "snow_table_tennis4",
+      "status": "replaces",
+      "gt_changed": null,
+      "n_frames": null,
+      "n_frames_training": null
+    },
+    {
+      "sensor_folder": "HSI-VIS",
+      "sequence": "snow_table_tennis3",
+      "status": "replaces",
+      "gt_changed": null,
+      "n_frames": null,
+      "n_frames_training": null
+    },
+    {
+      "sensor_folder": "HSI-VIS",
+      "sequence": "snow_card",
+      "status": "replaces",
+      "gt_changed": null,
+      "n_frames": null,
+      "n_frames_training": null
+    },
+    {
+      "sensor_folder": "HSI-VIS",
+      "sequence": "rubik",
+      "status": "replaces",
+      "gt_changed": null,
+      "n_frames": null,
+      "n_frames_training": null
+    },
+    {
+      "sensor_folder": "HSI-VIS",
+      "sequence": "mirror_egg",
+      "status": "replaces",
+      "gt_changed": null,
+      "n_frames": null,
+      "n_frames_training": null
+    },
+    {
+      "sensor_folder": "HSI-VIS",
+      "sequence": "high_truck",
+      "status": "replaces",
+      "gt_changed": null,
+      "n_frames": null,
+      "n_frames_training": null
+    },
+    {
+      "sensor_folder": "HSI-VIS",
+      "sequence": "high_rider4",
+      "status": "replaces",
+      "gt_changed": null,
+      "n_frames": null,
+      "n_frames_training": null
+    },
+    {
+      "sensor_folder": "HSI-VIS",
+      "sequence": "high_rider3",
+      "status": "replaces",
+      "gt_changed": null,
+      "n_frames": null,
+      "n_frames_training": null
+    },
+    {
+      "sensor_folder": "HSI-VIS",
+      "sequence": "high_rider2",
+      "status": "replaces",
+      "gt_changed": null,
+      "n_frames": null,
+      "n_frames_training": null
+    },
+    {
+      "sensor_folder": "HSI-VIS",
+      "sequence": "high_rider1",
+      "status": "replaces",
+      "gt_changed": null,
+      "n_frames": null,
+      "n_frames_training": null
+    },
+    {
+      "sensor_folder": "HSI-VIS",
+      "sequence": "high_playground2",
+      "status": "replaces",
+      "gt_changed": null,
+      "n_frames": null,
+      "n_frames_training": null
+    },
+    {
+      "sensor_folder": "HSI-VIS",
+      "sequence": "high_playground1",
+      "status": "replaces",
+      "gt_changed": null,
+      "n_frames": null,
+      "n_frames_training": null
+    },
+    {
+      "sensor_folder": "HSI-VIS",
+      "sequence": "high_person4",
+      "status": "replaces",
+      "gt_changed": null,
+      "n_frames": null,
+      "n_frames_training": null
+    },
+    {
+      "sensor_folder": "HSI-VIS",
+      "sequence": "high_person3",
+      "status": "replaces",
+      "gt_changed": null,
+      "n_frames": null,
+      "n_frames_training": null
+    },
+    {
+      "sensor_folder": "HSI-VIS",
+      "sequence": "high_person2",
+      "status": "replaces",
+      "gt_changed": null,
+      "n_frames": null,
+      "n_frames_training": null
+    },
+    {
+      "sensor_folder": "HSI-VIS",
+      "sequence": "high_person1",
+      "status": "replaces",
+      "gt_changed": null,
+      "n_frames": null,
+      "n_frames_training": null
+    },
+    {
+      "sensor_folder": "HSI-VIS",
+      "sequence": "high_car3",
+      "status": "replaces",
+      "gt_changed": null,
+      "n_frames": null,
+      "n_frames_training": null
+    },
+    {
+      "sensor_folder": "HSI-VIS",
+      "sequence": "high_car2",
+      "status": "replaces",
+      "gt_changed": null,
+      "n_frames": null,
+      "n_frames_training": null
+    },
+    {
+      "sensor_folder": "HSI-VIS",
+      "sequence": "high_car1",
+      "status": "replaces",
+      "gt_changed": null,
+      "n_frames": null,
+      "n_frames_training": null
+    },
+    {
+      "sensor_folder": "HSI-VIS",
+      "sequence": "heartsurgery5",
+      "status": "replaces",
+      "gt_changed": null,
+      "n_frames": null,
+      "n_frames_training": null
+    },
+    {
+      "sensor_folder": "HSI-VIS",
+      "sequence": "ball_holder",
+      "status": "replaces",
+      "gt_changed": null,
+      "n_frames": null,
+      "n_frames_training": null
+    },
+    {
+      "sensor_folder": "HSI-VIS",
+      "sequence": "badminton",
+      "status": "replaces",
+      "gt_changed": null,
+      "n_frames": null,
+      "n_frames_training": null
+    },
+    {
+      "sensor_folder": "HSI-VIS",
+      "sequence": "apple",
+      "status": "replaces",
+      "gt_changed": null,
+      "n_frames": null,
+      "n_frames_training": null
+    },
+    {
+      "sensor_folder": "HSI-VIS",
+      "sequence": "ant",
+      "status": "replaces",
+      "gt_changed": null,
+      "n_frames": null,
+      "n_frames_training": null
+    },
+    {
+      "sensor_folder": "HSI-VIS",
+      "sequence": "Rubber_duck3",
+      "status": "replaces",
+      "gt_changed": null,
+      "n_frames": null,
+      "n_frames_training": null
+    },
+    {
+      "sensor_folder": "HSI-VIS",
+      "sequence": "Rubber_duck2",
+      "status": "replaces",
+      "gt_changed": null,
+      "n_frames": null,
+      "n_frames_training": null
+    },
+    {
+      "sensor_folder": "HSI-VIS",
+      "sequence": "Rubber_duck",
+      "status": "replaces",
+      "gt_changed": null,
+      "n_frames": null,
+      "n_frames_training": null
+    },
+    {
+      "sensor_folder": "HSI-RedNIR",
+      "sequence": "pingpong3",
+      "status": "replaces",
+      "gt_changed": null,
+      "n_frames": 500,
+      "n_frames_training": null
+    },
+    {
+      "sensor_folder": "HSI-RedNIR",
+      "sequence": "pills5",
+      "status": "replaces",
+      "gt_changed": null,
+      "n_frames": 550,
+      "n_frames_training": null
+    },
+    {
+      "sensor_folder": "HSI-RedNIR",
+      "sequence": "oranges7",
+      "status": "replaces",
+      "gt_changed": null,
+      "n_frames": 300,
+      "n_frames_training": null
+    },
+    {
+      "sensor_folder": "HSI-RedNIR",
+      "sequence": "oranges10",
+      "status": "replaces",
+      "gt_changed": null,
+      "n_frames": 250,
+      "n_frames_training": null
+    },
+    {
+      "sensor_folder": "HSI-RedNIR",
+      "sequence": "leaves6",
+      "status": "replaces",
+      "gt_changed": null,
+      "n_frames": 325,
+      "n_frames_training": null
+    },
+    {
+      "sensor_folder": "HSI-RedNIR",
+      "sequence": "leaves3",
+      "status": "replaces",
+      "gt_changed": null,
+      "n_frames": 375,
+      "n_frames_training": null
+    },
+    {
+      "sensor_folder": "HSI-RedNIR",
+      "sequence": "leaves2",
+      "status": "replaces",
+      "gt_changed": null,
+      "n_frames": 500,
+      "n_frames_training": null
+    },
+    {
+      "sensor_folder": "HSI-RedNIR",
+      "sequence": "football6",
+      "status": "replaces",
+      "gt_changed": null,
+      "n_frames": 450,
+      "n_frames_training": null
+    },
+    {
+      "sensor_folder": "HSI-RedNIR",
+      "sequence": "football5",
+      "status": "replaces",
+      "gt_changed": null,
+      "n_frames": 325,
+      "n_frames_training": null
+    },
+    {
+      "sensor_folder": "HSI-RedNIR",
+      "sequence": "foot1",
+      "status": "replaces",
+      "gt_changed": null,
+      "n_frames": 300,
+      "n_frames_training": null
+    },
+    {
+      "sensor_folder": "HSI-RedNIR",
+      "sequence": "droneshow4",
+      "status": "replaces",
+      "gt_changed": null,
+      "n_frames": 400,
+      "n_frames_training": null
+    },
+    {
+      "sensor_folder": "HSI-RedNIR",
+      "sequence": "dronecam5",
+      "status": "replaces",
+      "gt_changed": null,
+      "n_frames": 250,
+      "n_frames_training": null
+    },
+    {
+      "sensor_folder": "HSI-RedNIR",
+      "sequence": "dronecam2",
+      "status": "replaces",
+      "gt_changed": null,
+      "n_frames": 404,
+      "n_frames_training": null
+    },
+    {
+      "sensor_folder": "HSI-RedNIR",
+      "sequence": "drone2",
+      "status": "replaces",
+      "gt_changed": null,
+      "n_frames": 375,
+      "n_frames_training": null
+    },
+    {
+      "sensor_folder": "HSI-RedNIR",
+      "sequence": "cranberries6",
+      "status": "replaces",
+      "gt_changed": null,
+      "n_frames": 450,
+      "n_frames_training": null
+    },
+    {
+      "sensor_folder": "HSI-RedNIR",
+      "sequence": "cranberries5",
+      "status": "replaces",
+      "gt_changed": null,
+      "n_frames": 575,
+      "n_frames_training": null
+    },
+    {
+      "sensor_folder": "HSI-RedNIR",
+      "sequence": "cranberries3",
+      "status": "replaces",
+      "gt_changed": null,
+      "n_frames": 875,
+      "n_frames_training": null
+    },
+    {
+      "sensor_folder": "HSI-RedNIR",
+      "sequence": "backpack3",
+      "status": "replaces",
+      "gt_changed": null,
+      "n_frames": 600,
+      "n_frames_training": null
+    },
+    {
+      "sensor_folder": "HSI-VIS-FalseColor",
+      "sequence": "surround_person",
+      "status": "replaces",
+      "gt_changed": true,
+      "n_frames": 411,
+      "n_frames_training": 411
+    },
+    {
+      "sensor_folder": "HSI-VIS-FalseColor",
+      "sequence": "snow_tennis",
+      "status": "replaces",
+      "gt_changed": true,
+      "n_frames": 143,
+      "n_frames_training": 143
+    },
+    {
+      "sensor_folder": "HSI-VIS-FalseColor",
+      "sequence": "surround_car",
+      "status": "replaces",
+      "gt_changed": true,
+      "n_frames": 203,
+      "n_frames_training": 203
+    },
+    {
+      "sensor_folder": "HSI-VIS-FalseColor",
+      "sequence": "snow_table_tennis4",
+      "status": "replaces",
+      "gt_changed": true,
+      "n_frames": 274,
+      "n_frames_training": 274
+    },
+    {
+      "sensor_folder": "HSI-VIS-FalseColor",
+      "sequence": "snow_card",
+      "status": "replaces",
+      "gt_changed": true,
+      "n_frames": 204,
+      "n_frames_training": 204
+    },
+    {
+      "sensor_folder": "HSI-VIS-FalseColor",
+      "sequence": "snow_table_tennis3",
+      "status": "replaces",
+      "gt_changed": true,
+      "n_frames": 248,
+      "n_frames_training": 248
+    },
+    {
+      "sensor_folder": "HSI-VIS-FalseColor",
+      "sequence": "rubik",
+      "status": "replaces",
+      "gt_changed": true,
+      "n_frames": 953,
+      "n_frames_training": 953
+    },
+    {
+      "sensor_folder": "HSI-VIS-FalseColor",
+      "sequence": "mirror_egg",
+      "status": "replaces",
+      "gt_changed": true,
+      "n_frames": 736,
+      "n_frames_training": 736
+    },
+    {
+      "sensor_folder": "HSI-VIS-FalseColor",
+      "sequence": "high_truck",
+      "status": "replaces",
+      "gt_changed": true,
+      "n_frames": 393,
+      "n_frames_training": 393
+    },
+    {
+      "sensor_folder": "HSI-VIS-FalseColor",
+      "sequence": "high_rider4",
+      "status": "replaces",
+      "gt_changed": true,
+      "n_frames": 190,
+      "n_frames_training": 190
+    },
+    {
+      "sensor_folder": "HSI-VIS-FalseColor",
+      "sequence": "high_rider3",
+      "status": "replaces",
+      "gt_changed": true,
+      "n_frames": 164,
+      "n_frames_training": 164
+    },
+    {
+      "sensor_folder": "HSI-VIS-FalseColor",
+      "sequence": "high_rider2",
+      "status": "replaces",
+      "gt_changed": true,
+      "n_frames": 501,
+      "n_frames_training": 501
+    },
+    {
+      "sensor_folder": "HSI-VIS-FalseColor",
+      "sequence": "high_rider1",
+      "status": "replaces",
+      "gt_changed": true,
+      "n_frames": 315,
+      "n_frames_training": 315
+    },
+    {
+      "sensor_folder": "HSI-VIS-FalseColor",
+      "sequence": "high_playground2",
+      "status": "replaces",
+      "gt_changed": true,
+      "n_frames": 891,
+      "n_frames_training": 891
+    },
+    {
+      "sensor_folder": "HSI-VIS-FalseColor",
+      "sequence": "high_playground1",
+      "status": "replaces",
+      "gt_changed": true,
+      "n_frames": 422,
+      "n_frames_training": 422
+    },
+    {
+      "sensor_folder": "HSI-VIS-FalseColor",
+      "sequence": "high_person4",
+      "status": "replaces",
+      "gt_changed": true,
+      "n_frames": 321,
+      "n_frames_training": 321
+    },
+    {
+      "sensor_folder": "HSI-VIS-FalseColor",
+      "sequence": "high_person3",
+      "status": "replaces",
+      "gt_changed": true,
+      "n_frames": 301,
+      "n_frames_training": 301
+    },
+    {
+      "sensor_folder": "HSI-VIS-FalseColor",
+      "sequence": "high_person2",
+      "status": "replaces",
+      "gt_changed": true,
+      "n_frames": 400,
+      "n_frames_training": 400
+    },
+    {
+      "sensor_folder": "HSI-VIS-FalseColor",
+      "sequence": "high_person1",
+      "status": "replaces",
+      "gt_changed": true,
+      "n_frames": 451,
+      "n_frames_training": 451
+    },
+    {
+      "sensor_folder": "HSI-VIS-FalseColor",
+      "sequence": "high_car3",
+      "status": "replaces",
+      "gt_changed": true,
+      "n_frames": 441,
+      "n_frames_training": 441
+    },
+    {
+      "sensor_folder": "HSI-VIS-FalseColor",
+      "sequence": "high_car2",
+      "status": "replaces",
+      "gt_changed": true,
+      "n_frames": 296,
+      "n_frames_training": 296
+    },
+    {
+      "sensor_folder": "HSI-VIS-FalseColor",
+      "sequence": "high_car1",
+      "status": "replaces",
+      "gt_changed": true,
+      "n_frames": 520,
+      "n_frames_training": 520
+    },
+    {
+      "sensor_folder": "HSI-VIS-FalseColor",
+      "sequence": "heartsurgery5",
+      "status": "replaces",
+      "gt_changed": true,
+      "n_frames": 406,
+      "n_frames_training": 406
+    },
+    {
+      "sensor_folder": "HSI-VIS-FalseColor",
+      "sequence": "ball_holder",
+      "status": "replaces",
+      "gt_changed": true,
+      "n_frames": 960,
+      "n_frames_training": 960
+    },
+    {
+      "sensor_folder": "HSI-VIS-FalseColor",
+      "sequence": "badminton",
+      "status": "replaces",
+      "gt_changed": true,
+      "n_frames": 796,
+      "n_frames_training": 796
+    },
+    {
+      "sensor_folder": "HSI-VIS-FalseColor",
+      "sequence": "apple",
+      "status": "replaces",
+      "gt_changed": true,
+      "n_frames": 723,
+      "n_frames_training": 723
+    },
+    {
+      "sensor_folder": "HSI-VIS-FalseColor",
+      "sequence": "Rubber_duck3",
+      "status": "replaces",
+      "gt_changed": true,
+      "n_frames": 611,
+      "n_frames_training": 611
+    },
+    {
+      "sensor_folder": "HSI-VIS-FalseColor",
+      "sequence": "ant",
+      "status": "replaces",
+      "gt_changed": true,
+      "n_frames": 112,
+      "n_frames_training": 112
+    },
+    {
+      "sensor_folder": "HSI-VIS-FalseColor",
+      "sequence": "Rubber_duck2",
+      "status": "replaces",
+      "gt_changed": true,
+      "n_frames": 846,
+      "n_frames_training": 846
+    },
+    {
+      "sensor_folder": "HSI-VIS-FalseColor",
+      "sequence": "Rubber_duck",
+      "status": "replaces",
+      "gt_changed": true,
+      "n_frames": 671,
+      "n_frames_training": 671
+    }
+  ],
+  "frame_count_mismatches": [
+    {
+      "split": "validation",
+      "sensor": "VIS",
+      "sequence": "athlete1",
+      "n_frames_hsi": 428,
+      "n_frames_false_color": 12
+    },
+    {
+      "split": "validation",
+      "sensor": "VIS",
+      "sequence": "bicycle1",
+      "n_frames_hsi": 579,
+      "n_frames_false_color": 1
+    },
+    {
+      "split": "validation",
+      "sensor": "VIS",
+      "sequence": "car8",
+      "n_frames_hsi": 142,
+      "n_frames_false_color": 3
+    },
+    {
+      "split": "validation",
+      "sensor": "VIS",
+      "sequence": "doll3",
+      "n_frames_hsi": 370,
+      "n_frames_false_color": 14
+    },
+    {
+      "split": "validation",
+      "sensor": "VIS",
+      "sequence": "domino8",
+      "n_frames_hsi": 407,
+      "n_frames_false_color": 50
+    }
+  ],
+  "gt_source_counts": {
+    "None": 5,
+    "hsi": 100,
+    "false_color": 380
+  },
+  "superseded": [
+    {
+      "sensor": "RedNIR",
+      "sequence": "backpack3"
+    },
+    {
+      "sensor": "RedNIR",
+      "sequence": "cranberries3"
+    },
+    {
+      "sensor": "RedNIR",
+      "sequence": "cranberries5"
+    },
+    {
+      "sensor": "RedNIR",
+      "sequence": "cranberries6"
+    },
+    {
+      "sensor": "RedNIR",
+      "sequence": "drone2"
+    },
+    {
+      "sensor": "RedNIR",
+      "sequence": "dronecam2"
+    },
+    {
+      "sensor": "RedNIR",
+      "sequence": "dronecam5"
+    },
+    {
+      "sensor": "RedNIR",
+      "sequence": "droneshow4"
+    },
+    {
+      "sensor": "RedNIR",
+      "sequence": "foot1"
+    },
+    {
+      "sensor": "RedNIR",
+      "sequence": "football5"
+    },
+    {
+      "sensor": "RedNIR",
+      "sequence": "football6"
+    },
+    {
+      "sensor": "RedNIR",
+      "sequence": "leaves2"
+    },
+    {
+      "sensor": "RedNIR",
+      "sequence": "leaves3"
+    },
+    {
+      "sensor": "RedNIR",
+      "sequence": "leaves6"
+    },
+    {
+      "sensor": "RedNIR",
+      "sequence": "oranges10"
+    },
+    {
+      "sensor": "RedNIR",
+      "sequence": "oranges7"
+    },
+    {
+      "sensor": "RedNIR",
+      "sequence": "pills5"
+    },
+    {
+      "sensor": "RedNIR",
+      "sequence": "pingpong3"
+    },
+    {
+      "sensor": "VIS",
+      "sequence": "ant"
+    },
+    {
+      "sensor": "VIS",
+      "sequence": "apple"
+    },
+    {
+      "sensor": "VIS",
+      "sequence": "badminton"
+    },
+    {
+      "sensor": "VIS",
+      "sequence": "ball_holder"
+    },
+    {
+      "sensor": "VIS",
+      "sequence": "heartsurgery5"
+    },
+    {
+      "sensor": "VIS",
+      "sequence": "high_car1"
+    },
+    {
+      "sensor": "VIS",
+      "sequence": "high_car2"
+    },
+    {
+      "sensor": "VIS",
+      "sequence": "high_car3"
+    },
+    {
+      "sensor": "VIS",
+      "sequence": "high_person1"
+    },
+    {
+      "sensor": "VIS",
+      "sequence": "high_person2"
+    },
+    {
+      "sensor": "VIS",
+      "sequence": "high_person3"
+    },
+    {
+      "sensor": "VIS",
+      "sequence": "high_person4"
+    },
+    {
+      "sensor": "VIS",
+      "sequence": "high_playground1"
+    },
+    {
+      "sensor": "VIS",
+      "sequence": "high_playground2"
+    },
+    {
+      "sensor": "VIS",
+      "sequence": "high_rider1"
+    },
+    {
+      "sensor": "VIS",
+      "sequence": "high_rider2"
+    },
+    {
+      "sensor": "VIS",
+      "sequence": "high_rider3"
+    },
+    {
+      "sensor": "VIS",
+      "sequence": "high_rider4"
+    },
+    {
+      "sensor": "VIS",
+      "sequence": "high_truck"
+    },
+    {
+      "sensor": "VIS",
+      "sequence": "mirror_egg"
+    },
+    {
+      "sensor": "VIS",
+      "sequence": "Rubber_duck"
+    },
+    {
+      "sensor": "VIS",
+      "sequence": "Rubber_duck2"
+    },
+    {
+      "sensor": "VIS",
+      "sequence": "Rubber_duck3"
+    },
+    {
+      "sensor": "VIS",
+      "sequence": "rubik"
+    },
+    {
+      "sensor": "VIS",
+      "sequence": "snow_card"
+    },
+    {
+      "sensor": "VIS",
+      "sequence": "snow_table_tennis3"
+    },
+    {
+      "sensor": "VIS",
+      "sequence": "snow_table_tennis4"
+    },
+    {
+      "sensor": "VIS",
+      "sequence": "snow_tennis"
+    },
+    {
+      "sensor": "VIS",
+      "sequence": "surround_car"
+    },
+    {
+      "sensor": "VIS",
+      "sequence": "surround_person"
+    }
+  ],
+  "origin_counts": {
+    "hot2026": 92,
+    "whispers2023_train": 55,
+    "whispers2023_val": 41,
+    "whispers2024": 10,
+    "unknown": 207
+  },
+  "origin_fuzzy_matches": [
+    {
+      "sensor": "NIR",
+      "split": "training",
+      "sequence": "basketball3",
+      "readme_name": "basketaball3",
+      "origin": "whispers2023_val"
+    }
+  ],
+  "broken": [
+    "training/HSI-RedNIR/backpack3.zip"
+  ],
+  "cross_sensor_scenes": [
+    {
+      "sequence": "backpack4",
+      "sensors": [
+        "RedNIR",
+        "VIS"
+      ],
+      "members": [
+        {
+          "split": "training",
+          "sensor": "RedNIR",
+          "n_frames": 275
+        },
+        {
+          "split": "training",
+          "sensor": "VIS",
+          "n_frames": 275
+        }
+      ],
+      "same_n_frames": true
+    },
+    {
+      "sequence": "ball",
+      "sensors": [
+        "NIR",
+        "VIS"
+      ],
+      "members": [
+        {
+          "split": "training",
+          "sensor": "NIR",
+          "n_frames": 626
+        },
+        {
+          "split": "training",
+          "sensor": "VIS",
+          "n_frames": 625
+        }
+      ],
+      "same_n_frames": false
+    },
+    {
+      "sequence": "ball&mirror10",
+      "sensors": [
+        "RedNIR",
+        "VIS"
+      ],
+      "members": [
+        {
+          "split": "training",
+          "sensor": "RedNIR",
+          "n_frames": 550
+        },
+        {
+          "split": "training",
+          "sensor": "VIS",
+          "n_frames": 550
+        }
+      ],
+      "same_n_frames": true
+    },
+    {
+      "sequence": "ball&mirror7",
+      "sensors": [
+        "RedNIR",
+        "VIS"
+      ],
+      "members": [
+        {
+          "split": "training",
+          "sensor": "RedNIR",
+          "n_frames": 300
+        },
+        {
+          "split": "training",
+          "sensor": "VIS",
+          "n_frames": 300
+        }
+      ],
+      "same_n_frames": true
+    },
+    {
+      "sequence": "ball&mirror9",
+      "sensors": [
+        "RedNIR",
+        "VIS"
+      ],
+      "members": [
+        {
+          "split": "training",
+          "sensor": "RedNIR",
+          "n_frames": 250
+        },
+        {
+          "split": "training",
+          "sensor": "VIS",
+          "n_frames": 250
+        }
+      ],
+      "same_n_frames": true
+    },
+    {
+      "sequence": "basketball2",
+      "sensors": [
+        "NIR",
+        "VIS"
+      ],
+      "members": [
+        {
+          "split": "training",
+          "sensor": "NIR",
+          "n_frames": 521
+        },
+        {
+          "split": "training",
+          "sensor": "VIS",
+          "n_frames": 186
+        }
+      ],
+      "same_n_frames": false
+    },
+    {
+      "sequence": "bus3",
+      "sensors": [
+        "NIR",
+        "VIS"
+      ],
+      "members": [
+        {
+          "split": "training",
+          "sensor": "NIR",
+          "n_frames": 172
+        },
+        {
+          "split": "training",
+          "sensor": "VIS",
+          "n_frames": 131
+        }
+      ],
+      "same_n_frames": false
+    },
+    {
+      "sequence": "bus4",
+      "sensors": [
+        "NIR",
+        "VIS"
+      ],
+      "members": [
+        {
+          "split": "training",
+          "sensor": "NIR",
+          "n_frames": 74
+        },
+        {
+          "split": "training",
+          "sensor": "VIS",
+          "n_frames": 326
+        }
+      ],
+      "same_n_frames": false
+    },
+    {
+      "sequence": "bytheriver1",
+      "sensors": [
+        "RedNIR",
+        "VIS"
+      ],
+      "members": [
+        {
+          "split": "training",
+          "sensor": "RedNIR",
+          "n_frames": 525
+        },
+        {
+          "split": "training",
+          "sensor": "VIS",
+          "n_frames": 525
+        }
+      ],
+      "same_n_frames": true
+    },
+    {
+      "sequence": "car",
+      "sensors": [
+        "NIR",
+        "VIS"
+      ],
+      "members": [
+        {
+          "split": "training",
+          "sensor": "NIR",
+          "n_frames": 227
+        },
+        {
+          "split": "training",
+          "sensor": "VIS",
+          "n_frames": 101
+        }
+      ],
+      "same_n_frames": false
+    },
+    {
+      "sequence": "car11",
+      "sensors": [
+        "NIR",
+        "VIS"
+      ],
+      "members": [
+        {
+          "split": "training",
+          "sensor": "NIR",
+          "n_frames": 101
+        },
+        {
+          "split": "training",
+          "sensor": "VIS",
+          "n_frames": 131
+        },
+        {
+          "split": "validation",
+          "sensor": "NIR",
+          "n_frames": 281
+        }
+      ],
+      "same_n_frames": false
+    },
+    {
+      "sequence": "car12",
+      "sensors": [
+        "NIR",
+        "VIS"
+      ],
+      "members": [
+        {
+          "split": "training",
+          "sensor": "NIR",
+          "n_frames": 182
+        },
+        {
+          "split": "training",
+          "sensor": "VIS",
+          "n_frames": 331
+        }
+      ],
+      "same_n_frames": false
+    },
+    {
+      "sequence": "car3",
+      "sensors": [
+        "NIR",
+        "VIS"
+      ],
+      "members": [
+        {
+          "split": "training",
+          "sensor": "VIS",
+          "n_frames": 151
+        },
+        {
+          "split": "validation",
+          "sensor": "NIR",
+          "n_frames": 98
+        }
+      ],
+      "same_n_frames": false
+    },
+    {
+      "sequence": "cards11",
+      "sensors": [
+        "RedNIR",
+        "VIS"
+      ],
+      "members": [
+        {
+          "split": "training",
+          "sensor": "RedNIR",
+          "n_frames": 625
+        },
+        {
+          "split": "training",
+          "sensor": "VIS",
+          "n_frames": 625
+        }
+      ],
+      "same_n_frames": true
+    },
+    {
+      "sequence": "cards16",
+      "sensors": [
+        "RedNIR",
+        "VIS"
+      ],
+      "members": [
+        {
+          "split": "training",
+          "sensor": "RedNIR",
+          "n_frames": 375
+        },
+        {
+          "split": "training",
+          "sensor": "VIS",
+          "n_frames": 375
+        }
+      ],
+      "same_n_frames": true
+    },
+    {
+      "sequence": "cards19",
+      "sensors": [
+        "RedNIR",
+        "VIS"
+      ],
+      "members": [
+        {
+          "split": "training",
+          "sensor": "RedNIR",
+          "n_frames": 275
+        },
+        {
+          "split": "training",
+          "sensor": "VIS",
+          "n_frames": 275
+        }
+      ],
+      "same_n_frames": true
+    },
+    {
+      "sequence": "cards6",
+      "sensors": [
+        "RedNIR",
+        "VIS"
+      ],
+      "members": [
+        {
+          "split": "training",
+          "sensor": "RedNIR",
+          "n_frames": 450
+        },
+        {
+          "split": "training",
+          "sensor": "VIS",
+          "n_frames": 450
+        }
+      ],
+      "same_n_frames": true
+    },
+    {
+      "sequence": "cloth1",
+      "sensors": [
+        "RedNIR",
+        "VIS"
+      ],
+      "members": [
+        {
+          "split": "training",
+          "sensor": "RedNIR",
+          "n_frames": 275
+        },
+        {
+          "split": "training",
+          "sensor": "VIS",
+          "n_frames": 275
+        }
+      ],
+      "same_n_frames": true
+    },
+    {
+      "sequence": "cloth3",
+      "sensors": [
+        "RedNIR",
+        "VIS"
+      ],
+      "members": [
+        {
+          "split": "training",
+          "sensor": "RedNIR",
+          "n_frames": 350
+        },
+        {
+          "split": "training",
+          "sensor": "VIS",
+          "n_frames": 350
+        }
+      ],
+      "same_n_frames": true
+    },
+    {
+      "sequence": "cranberries2",
+      "sensors": [
+        "RedNIR",
+        "VIS"
+      ],
+      "members": [
+        {
+          "split": "training",
+          "sensor": "RedNIR",
+          "n_frames": 750
+        },
+        {
+          "split": "training",
+          "sensor": "VIS",
+          "n_frames": 750
+        }
+      ],
+      "same_n_frames": true
+    },
+    {
+      "sequence": "cranberries7",
+      "sensors": [
+        "RedNIR",
+        "VIS"
+      ],
+      "members": [
+        {
+          "split": "training",
+          "sensor": "RedNIR",
+          "n_frames": 500
+        },
+        {
+          "split": "training",
+          "sensor": "VIS",
+          "n_frames": 500
+        }
+      ],
+      "same_n_frames": true
+    },
+    {
+      "sequence": "dashcam3",
+      "sensors": [
+        "RedNIR",
+        "VIS"
+      ],
+      "members": [
+        {
+          "split": "validation",
+          "sensor": "RedNIR",
+          "n_frames": 500
+        },
+        {
+          "split": "validation",
+          "sensor": "VIS",
+          "n_frames": 500
+        }
+      ],
+      "same_n_frames": true
+    },
+    {
+      "sequence": "dashcam6",
+      "sensors": [
+        "RedNIR",
+        "VIS"
+      ],
+      "members": [
+        {
+          "split": "training",
+          "sensor": "RedNIR",
+          "n_frames": 725
+        },
+        {
+          "split": "training",
+          "sensor": "VIS",
+          "n_frames": 725
+        }
+      ],
+      "same_n_frames": true
+    },
+    {
+      "sequence": "dashcam7",
+      "sensors": [
+        "RedNIR",
+        "VIS"
+      ],
+      "members": [
+        {
+          "split": "training",
+          "sensor": "RedNIR",
+          "n_frames": 700
+        },
+        {
+          "split": "training",
+          "sensor": "VIS",
+          "n_frames": 700
+        }
+      ],
+      "same_n_frames": true
+    },
+    {
+      "sequence": "dice1",
+      "sensors": [
+        "RedNIR",
+        "VIS"
+      ],
+      "members": [
+        {
+          "split": "training",
+          "sensor": "RedNIR",
+          "n_frames": 400
+        },
+        {
+          "split": "training",
+          "sensor": "VIS",
+          "n_frames": 400
+        }
+      ],
+      "same_n_frames": true
+    },
+    {
+      "sequence": "dice2",
+      "sensors": [
+        "RedNIR",
+        "VIS"
+      ],
+      "members": [
+        {
+          "split": "training",
+          "sensor": "RedNIR",
+          "n_frames": 450
+        },
+        {
+          "split": "training",
+          "sensor": "VIS",
+          "n_frames": 450
+        }
+      ],
+      "same_n_frames": true
+    },
+    {
+      "sequence": "dice3",
+      "sensors": [
+        "RedNIR",
+        "VIS"
+      ],
+      "members": [
+        {
+          "split": "training",
+          "sensor": "RedNIR",
+          "n_frames": 275
+        },
+        {
+          "split": "training",
+          "sensor": "VIS",
+          "n_frames": 275
+        }
+      ],
+      "same_n_frames": true
+    },
+    {
+      "sequence": "domino10",
+      "sensors": [
+        "RedNIR",
+        "VIS"
+      ],
+      "members": [
+        {
+          "split": "validation",
+          "sensor": "RedNIR",
+          "n_frames": 328
+        },
+        {
+          "split": "validation",
+          "sensor": "VIS",
+          "n_frames": 328
+        }
+      ],
+      "same_n_frames": true
+    },
+    {
+      "sequence": "domino8",
+      "sensors": [
+        "RedNIR",
+        "VIS"
+      ],
+      "members": [
+        {
+          "split": "validation",
+          "sensor": "RedNIR",
+          "n_frames": 407
+        },
+        {
+          "split": "validation",
+          "sensor": "VIS",
+          "n_frames": 407
+        }
+      ],
+      "same_n_frames": true
+    },
+    {
+      "sequence": "domino9",
+      "sensors": [
+        "RedNIR",
+        "VIS"
+      ],
+      "members": [
+        {
+          "split": "validation",
+          "sensor": "RedNIR",
+          "n_frames": 300
+        },
+        {
+          "split": "validation",
+          "sensor": "VIS",
+          "n_frames": 300
+        }
+      ],
+      "same_n_frames": true
+    },
+    {
+      "sequence": "drone4",
+      "sensors": [
+        "RedNIR",
+        "VIS"
+      ],
+      "members": [
+        {
+          "split": "training",
+          "sensor": "RedNIR",
+          "n_frames": 325
+        },
+        {
+          "split": "training",
+          "sensor": "VIS",
+          "n_frames": 325
+        }
+      ],
+      "same_n_frames": true
+    },
+    {
+      "sequence": "dronecam1",
+      "sensors": [
+        "RedNIR",
+        "VIS"
+      ],
+      "members": [
+        {
+          "split": "training",
+          "sensor": "RedNIR",
+          "n_frames": 304
+        },
+        {
+          "split": "training",
+          "sensor": "VIS",
+          "n_frames": 304
+        }
+      ],
+      "same_n_frames": true
+    },
+    {
+      "sequence": "dronecam3",
+      "sensors": [
+        "RedNIR",
+        "VIS"
+      ],
+      "members": [
+        {
+          "split": "training",
+          "sensor": "RedNIR",
+          "n_frames": 320
+        },
+        {
+          "split": "training",
+          "sensor": "VIS",
+          "n_frames": 320
+        }
+      ],
+      "same_n_frames": true
+    },
+    {
+      "sequence": "dronecam4",
+      "sensors": [
+        "RedNIR",
+        "VIS"
+      ],
+      "members": [
+        {
+          "split": "training",
+          "sensor": "RedNIR",
+          "n_frames": 460
+        },
+        {
+          "split": "training",
+          "sensor": "VIS",
+          "n_frames": 460
+        }
+      ],
+      "same_n_frames": true
+    },
+    {
+      "sequence": "droneshow2",
+      "sensors": [
+        "RedNIR",
+        "VIS"
+      ],
+      "members": [
+        {
+          "split": "training",
+          "sensor": "RedNIR",
+          "n_frames": 450
+        },
+        {
+          "split": "training",
+          "sensor": "VIS",
+          "n_frames": 450
+        }
+      ],
+      "same_n_frames": true
+    },
+    {
+      "sequence": "duck3",
+      "sensors": [
+        "RedNIR",
+        "VIS"
+      ],
+      "members": [
+        {
+          "split": "training",
+          "sensor": "RedNIR",
+          "n_frames": 400
+        },
+        {
+          "split": "training",
+          "sensor": "VIS",
+          "n_frames": 400
+        }
+      ],
+      "same_n_frames": true
+    },
+    {
+      "sequence": "duck4",
+      "sensors": [
+        "RedNIR",
+        "VIS"
+      ],
+      "members": [
+        {
+          "split": "training",
+          "sensor": "RedNIR",
+          "n_frames": 375
+        },
+        {
+          "split": "training",
+          "sensor": "VIS",
+          "n_frames": 375
+        }
+      ],
+      "same_n_frames": true
+    },
+    {
+      "sequence": "duck5",
+      "sensors": [
+        "RedNIR",
+        "VIS"
+      ],
+      "members": [
+        {
+          "split": "training",
+          "sensor": "RedNIR",
+          "n_frames": 325
+        },
+        {
+          "split": "training",
+          "sensor": "VIS",
+          "n_frames": 325
+        }
+      ],
+      "same_n_frames": true
+    },
+    {
+      "sequence": "flower1",
+      "sensors": [
+        "RedNIR",
+        "VIS"
+      ],
+      "members": [
+        {
+          "split": "validation",
+          "sensor": "RedNIR",
+          "n_frames": 239
+        },
+        {
+          "split": "validation",
+          "sensor": "VIS",
+          "n_frames": 239
+        }
+      ],
+      "same_n_frames": true
+    },
+    {
+      "sequence": "football1",
+      "sensors": [
+        "RedNIR",
+        "VIS"
+      ],
+      "members": [
+        {
+          "split": "training",
+          "sensor": "RedNIR",
+          "n_frames": 300
+        },
+        {
+          "split": "training",
+          "sensor": "VIS",
+          "n_frames": 300
+        }
+      ],
+      "same_n_frames": true
+    },
+    {
+      "sequence": "football2",
+      "sensors": [
+        "RedNIR",
+        "VIS"
+      ],
+      "members": [
+        {
+          "split": "training",
+          "sensor": "RedNIR",
+          "n_frames": 325
+        },
+        {
+          "split": "training",
+          "sensor": "VIS",
+          "n_frames": 325
+        }
+      ],
+      "same_n_frames": true
+    },
+    {
+      "sequence": "glass2",
+      "sensors": [
+        "RedNIR",
+        "VIS"
+      ],
+      "members": [
+        {
+          "split": "training",
+          "sensor": "RedNIR",
+          "n_frames": 425
+        },
+        {
+          "split": "training",
+          "sensor": "VIS",
+          "n_frames": 425
+        }
+      ],
+      "same_n_frames": true
+    },
+    {
+      "sequence": "herbs1",
+      "sensors": [
+        "NIR",
+        "VIS"
+      ],
+      "members": [
+        {
+          "split": "validation",
+          "sensor": "NIR",
+          "n_frames": 764
+        },
+        {
+          "split": "validation",
+          "sensor": "VIS",
+          "n_frames": 764
+        }
+      ],
+      "same_n_frames": true
+    },
+    {
+      "sequence": "herbs7",
+      "sensors": [
+        "NIR",
+        "VIS"
+      ],
+      "members": [
+        {
+          "split": "validation",
+          "sensor": "NIR",
+          "n_frames": 244
+        },
+        {
+          "split": "validation",
+          "sensor": "VIS",
+          "n_frames": 244
+        }
+      ],
+      "same_n_frames": true
+    },
+    {
+      "sequence": "herbs9",
+      "sensors": [
+        "NIR",
+        "VIS"
+      ],
+      "members": [
+        {
+          "split": "validation",
+          "sensor": "NIR",
+          "n_frames": 582
+        },
+        {
+          "split": "validation",
+          "sensor": "VIS",
+          "n_frames": 582
+        }
+      ],
+      "same_n_frames": true
+    },
+    {
+      "sequence": "leaves1",
+      "sensors": [
+        "RedNIR",
+        "VIS"
+      ],
+      "members": [
+        {
+          "split": "training",
+          "sensor": "RedNIR",
+          "n_frames": 600
+        },
+        {
+          "split": "training",
+          "sensor": "VIS",
+          "n_frames": 600
+        }
+      ],
+      "same_n_frames": true
+    },
+    {
+      "sequence": "leaves5",
+      "sensors": [
+        "RedNIR",
+        "VIS"
+      ],
+      "members": [
+        {
+          "split": "training",
+          "sensor": "RedNIR",
+          "n_frames": 875
+        },
+        {
+          "split": "training",
+          "sensor": "VIS",
+          "n_frames": 875
+        }
+      ],
+      "same_n_frames": true
+    },
+    {
+      "sequence": "marble7",
+      "sensors": [
+        "RedNIR",
+        "VIS"
+      ],
+      "members": [
+        {
+          "split": "validation",
+          "sensor": "RedNIR",
+          "n_frames": 180
+        },
+        {
+          "split": "validation",
+          "sensor": "VIS",
+          "n_frames": 180
+        }
+      ],
+      "same_n_frames": true
+    },
+    {
+      "sequence": "officechair1",
+      "sensors": [
+        "RedNIR",
+        "VIS"
+      ],
+      "members": [
+        {
+          "split": "training",
+          "sensor": "RedNIR",
+          "n_frames": 525
+        },
+        {
+          "split": "training",
+          "sensor": "VIS",
+          "n_frames": 525
+        }
+      ],
+      "same_n_frames": true
+    },
+    {
+      "sequence": "officechair2",
+      "sensors": [
+        "RedNIR",
+        "VIS"
+      ],
+      "members": [
+        {
+          "split": "training",
+          "sensor": "RedNIR",
+          "n_frames": 775
+        },
+        {
+          "split": "training",
+          "sensor": "VIS",
+          "n_frames": 775
+        }
+      ],
+      "same_n_frames": true
+    },
+    {
+      "sequence": "officefan2",
+      "sensors": [
+        "RedNIR",
+        "VIS"
+      ],
+      "members": [
+        {
+          "split": "training",
+          "sensor": "RedNIR",
+          "n_frames": 500
+        },
+        {
+          "split": "training",
+          "sensor": "VIS",
+          "n_frames": 500
+        }
+      ],
+      "same_n_frames": true
+    },
+    {
+      "sequence": "oranges1",
+      "sensors": [
+        "RedNIR",
+        "VIS"
+      ],
+      "members": [
+        {
+          "split": "training",
+          "sensor": "RedNIR",
+          "n_frames": 350
+        },
+        {
+          "split": "training",
+          "sensor": "VIS",
+          "n_frames": 350
+        }
+      ],
+      "same_n_frames": true
+    },
+    {
+      "sequence": "oranges5",
+      "sensors": [
+        "RedNIR",
+        "VIS"
+      ],
+      "members": [
+        {
+          "split": "training",
+          "sensor": "RedNIR",
+          "n_frames": 250
+        },
+        {
+          "split": "training",
+          "sensor": "VIS",
+          "n_frames": 250
+        }
+      ],
+      "same_n_frames": true
+    },
+    {
+      "sequence": "partylights3",
+      "sensors": [
+        "RedNIR",
+        "VIS"
+      ],
+      "members": [
+        {
+          "split": "training",
+          "sensor": "RedNIR",
+          "n_frames": 250
+        },
+        {
+          "split": "training",
+          "sensor": "VIS",
+          "n_frames": 250
+        }
+      ],
+      "same_n_frames": true
+    },
+    {
+      "sequence": "partylights6",
+      "sensors": [
+        "RedNIR",
+        "VIS"
+      ],
+      "members": [
+        {
+          "split": "training",
+          "sensor": "RedNIR",
+          "n_frames": 250
+        },
+        {
+          "split": "training",
+          "sensor": "VIS",
+          "n_frames": 250
+        }
+      ],
+      "same_n_frames": true
+    },
+    {
+      "sequence": "pedestrian",
+      "sensors": [
+        "NIR",
+        "VIS"
+      ],
+      "members": [
+        {
+          "split": "training",
+          "sensor": "NIR",
+          "n_frames": 615
+        },
+        {
+          "split": "training",
+          "sensor": "VIS",
+          "n_frames": 271
+        }
+      ],
+      "same_n_frames": false
+    },
+    {
+      "sequence": "pedestrian2",
+      "sensors": [
+        "NIR",
+        "VIS"
+      ],
+      "members": [
+        {
+          "split": "training",
+          "sensor": "NIR",
+          "n_frames": 725
+        },
+        {
+          "split": "training",
+          "sensor": "VIS",
+          "n_frames": 581
+        }
+      ],
+      "same_n_frames": false
+    },
+    {
+      "sequence": "pedestrian5",
+      "sensors": [
+        "NIR",
+        "VIS"
+      ],
+      "members": [
+        {
+          "split": "training",
+          "sensor": "NIR",
+          "n_frames": 363
+        },
+        {
+          "split": "training",
+          "sensor": "VIS",
+          "n_frames": 363
+        }
+      ],
+      "same_n_frames": true
+    },
+    {
+      "sequence": "pills2",
+      "sensors": [
+        "RedNIR",
+        "VIS"
+      ],
+      "members": [
+        {
+          "split": "training",
+          "sensor": "RedNIR",
+          "n_frames": 550
+        },
+        {
+          "split": "training",
+          "sensor": "VIS",
+          "n_frames": 550
+        }
+      ],
+      "same_n_frames": true
+    },
+    {
+      "sequence": "pills5",
+      "sensors": [
+        "RedNIR",
+        "VIS"
+      ],
+      "members": [
+        {
+          "split": "training",
+          "sensor": "VIS",
+          "n_frames": 550
+        },
+        {
+          "split": "update",
+          "sensor": "RedNIR",
+          "n_frames": 550
+        }
+      ],
+      "same_n_frames": true
+    },
+    {
+      "sequence": "pills7",
+      "sensors": [
+        "RedNIR",
+        "VIS"
+      ],
+      "members": [
+        {
+          "split": "validation",
+          "sensor": "RedNIR",
+          "n_frames": 300
+        },
+        {
+          "split": "validation",
+          "sensor": "VIS",
+          "n_frames": 300
+        }
+      ],
+      "same_n_frames": true
+    },
+    {
+      "sequence": "pills8",
+      "sensors": [
+        "RedNIR",
+        "VIS"
+      ],
+      "members": [
+        {
+          "split": "validation",
+          "sensor": "RedNIR",
+          "n_frames": 300
+        },
+        {
+          "split": "validation",
+          "sensor": "VIS",
+          "n_frames": 300
+        }
+      ],
+      "same_n_frames": true
+    },
+    {
+      "sequence": "pingpong2",
+      "sensors": [
+        "NIR",
+        "RedNIR",
+        "VIS"
+      ],
+      "members": [
+        {
+          "split": "training",
+          "sensor": "RedNIR",
+          "n_frames": 675
+        },
+        {
+          "split": "training",
+          "sensor": "VIS",
+          "n_frames": 675
+        },
+        {
+          "split": "validation",
+          "sensor": "NIR",
+          "n_frames": 399
+        }
+      ],
+      "same_n_frames": false
+    },
+    {
+      "sequence": "pingpong3",
+      "sensors": [
+        "RedNIR",
+        "VIS"
+      ],
+      "members": [
+        {
+          "split": "update",
+          "sensor": "RedNIR",
+          "n_frames": 500
+        },
+        {
+          "split": "validation",
+          "sensor": "VIS",
+          "n_frames": 233
+        }
+      ],
+      "same_n_frames": false
+    },
+    {
+      "sequence": "pingpong4",
+      "sensors": [
+        "RedNIR",
+        "VIS"
+      ],
+      "members": [
+        {
+          "split": "training",
+          "sensor": "RedNIR",
+          "n_frames": 500
+        },
+        {
+          "split": "training",
+          "sensor": "VIS",
+          "n_frames": 500
+        },
+        {
+          "split": "validation",
+          "sensor": "VIS",
+          "n_frames": 176
+        }
+      ],
+      "same_n_frames": false
+    },
+    {
+      "sequence": "pool10",
+      "sensors": [
+        "RedNIR",
+        "VIS"
+      ],
+      "members": [
+        {
+          "split": "training",
+          "sensor": "RedNIR",
+          "n_frames": 250
+        },
+        {
+          "split": "training",
+          "sensor": "VIS",
+          "n_frames": 250
+        }
+      ],
+      "same_n_frames": true
+    },
+    {
+      "sequence": "pool11",
+      "sensors": [
+        "RedNIR",
+        "VIS"
+      ],
+      "members": [
+        {
+          "split": "training",
+          "sensor": "RedNIR",
+          "n_frames": 250
+        },
+        {
+          "split": "training",
+          "sensor": "VIS",
+          "n_frames": 250
+        }
+      ],
+      "same_n_frames": true
+    },
+    {
+      "sequence": "pool12",
+      "sensors": [
+        "RedNIR",
+        "VIS"
+      ],
+      "members": [
+        {
+          "split": "training",
+          "sensor": "RedNIR",
+          "n_frames": 600
+        },
+        {
+          "split": "training",
+          "sensor": "VIS",
+          "n_frames": 600
+        }
+      ],
+      "same_n_frames": true
+    },
+    {
+      "sequence": "pool5",
+      "sensors": [
+        "RedNIR",
+        "VIS"
+      ],
+      "members": [
+        {
+          "split": "training",
+          "sensor": "RedNIR",
+          "n_frames": 500
+        },
+        {
+          "split": "training",
+          "sensor": "VIS",
+          "n_frames": 500
+        }
+      ],
+      "same_n_frames": true
+    },
+    {
+      "sequence": "pool9",
+      "sensors": [
+        "RedNIR",
+        "VIS"
+      ],
+      "members": [
+        {
+          "split": "training",
+          "sensor": "RedNIR",
+          "n_frames": 450
+        },
+        {
+          "split": "training",
+          "sensor": "VIS",
+          "n_frames": 450
+        }
+      ],
+      "same_n_frames": true
+    },
+    {
+      "sequence": "rainystreet10",
+      "sensors": [
+        "RedNIR",
+        "VIS"
+      ],
+      "members": [
+        {
+          "split": "training",
+          "sensor": "RedNIR",
+          "n_frames": 275
+        },
+        {
+          "split": "training",
+          "sensor": "VIS",
+          "n_frames": 275
+        }
+      ],
+      "same_n_frames": true
+    },
+    {
+      "sequence": "rainystreet12",
+      "sensors": [
+        "RedNIR",
+        "VIS"
+      ],
+      "members": [
+        {
+          "split": "training",
+          "sensor": "RedNIR",
+          "n_frames": 300
+        },
+        {
+          "split": "training",
+          "sensor": "VIS",
+          "n_frames": 300
+        }
+      ],
+      "same_n_frames": true
+    },
+    {
+      "sequence": "rainystreet16",
+      "sensors": [
+        "RedNIR",
+        "VIS"
+      ],
+      "members": [
+        {
+          "split": "training",
+          "sensor": "RedNIR",
+          "n_frames": 400
+        },
+        {
+          "split": "training",
+          "sensor": "VIS",
+          "n_frames": 400
+        }
+      ],
+      "same_n_frames": true
+    },
+    {
+      "sequence": "rainystreet2",
+      "sensors": [
+        "RedNIR",
+        "VIS"
+      ],
+      "members": [
+        {
+          "split": "training",
+          "sensor": "RedNIR",
+          "n_frames": 262
+        },
+        {
+          "split": "training",
+          "sensor": "VIS",
+          "n_frames": 262
+        }
+      ],
+      "same_n_frames": true
+    },
+    {
+      "sequence": "rainystreet5",
+      "sensors": [
+        "RedNIR",
+        "VIS"
+      ],
+      "members": [
+        {
+          "split": "training",
+          "sensor": "RedNIR",
+          "n_frames": 675
+        },
+        {
+          "split": "training",
+          "sensor": "VIS",
+          "n_frames": 675
+        }
+      ],
+      "same_n_frames": true
+    },
+    {
+      "sequence": "rccar2",
+      "sensors": [
+        "RedNIR",
+        "VIS"
+      ],
+      "members": [
+        {
+          "split": "validation",
+          "sensor": "RedNIR",
+          "n_frames": 331
+        },
+        {
+          "split": "validation",
+          "sensor": "VIS",
+          "n_frames": 331
+        }
+      ],
+      "same_n_frames": true
+    },
+    {
+      "sequence": "rccar3",
+      "sensors": [
+        "RedNIR",
+        "VIS"
+      ],
+      "members": [
+        {
+          "split": "validation",
+          "sensor": "RedNIR",
+          "n_frames": 189
+        },
+        {
+          "split": "validation",
+          "sensor": "VIS",
+          "n_frames": 189
+        }
+      ],
+      "same_n_frames": true
+    },
+    {
+      "sequence": "receipts3",
+      "sensors": [
+        "RedNIR",
+        "VIS"
+      ],
+      "members": [
+        {
+          "split": "training",
+          "sensor": "RedNIR",
+          "n_frames": 325
+        },
+        {
+          "split": "training",
+          "sensor": "VIS",
+          "n_frames": 325
+        }
+      ],
+      "same_n_frames": true
+    },
+    {
+      "sequence": "rider5",
+      "sensors": [
+        "NIR",
+        "VIS"
+      ],
+      "members": [
+        {
+          "split": "training",
+          "sensor": "NIR",
+          "n_frames": 126
+        },
+        {
+          "split": "training",
+          "sensor": "VIS",
+          "n_frames": 336
+        }
+      ],
+      "same_n_frames": false
+    },
+    {
+      "sequence": "rider6",
+      "sensors": [
+        "NIR",
+        "VIS"
+      ],
+      "members": [
+        {
+          "split": "training",
+          "sensor": "NIR",
+          "n_frames": 138
+        },
+        {
+          "split": "training",
+          "sensor": "VIS",
+          "n_frames": 210
+        }
+      ],
+      "same_n_frames": false
+    },
+    {
+      "sequence": "toy",
+      "sensors": [
+        "NIR",
+        "VIS"
+      ],
+      "members": [
+        {
+          "split": "training",
+          "sensor": "NIR",
+          "n_frames": 1658
+        },
+        {
+          "split": "training",
+          "sensor": "VIS",
+          "n_frames": 501
+        }
+      ],
+      "same_n_frames": false
+    },
+    {
+      "sequence": "whitecup1",
+      "sensors": [
+        "RedNIR",
+        "VIS"
+      ],
+      "members": [
+        {
+          "split": "training",
+          "sensor": "RedNIR",
+          "n_frames": 400
+        },
+        {
+          "split": "training",
+          "sensor": "VIS",
+          "n_frames": 400
+        }
+      ],
+      "same_n_frames": true
+    },
+    {
+      "sequence": "whitecup2",
+      "sensors": [
+        "RedNIR",
+        "VIS"
+      ],
+      "members": [
+        {
+          "split": "training",
+          "sensor": "RedNIR",
+          "n_frames": 437
+        },
+        {
+          "split": "training",
+          "sensor": "VIS",
+          "n_frames": 437
+        }
+      ],
+      "same_n_frames": true
+    },
+    {
+      "sequence": "whitecup3",
+      "sensors": [
+        "RedNIR",
+        "VIS"
+      ],
+      "members": [
+        {
+          "split": "training",
+          "sensor": "RedNIR",
+          "n_frames": 425
+        },
+        {
+          "split": "training",
+          "sensor": "VIS",
+          "n_frames": 425
+        }
+      ],
+      "same_n_frames": true
+    }
+  ],
+  "scene_groups": [
+    {
+      "scene": "car",
+      "n_videos": 95,
+      "sequences": [
+        "car",
+        "car1",
+        "car10",
+        "car11",
+        "car12",
+        "car13",
+        "car14",
+        "car15",
+        "car16",
+        "car17",
+        "car18",
+        "car19",
+        "car2",
+        "car20",
+        "car21",
+        "car22",
+        "car23",
+        "car24",
+        "car25",
+        "car26",
+        "car27",
+        "car28",
+        "car29",
+        "car3",
+        "car30",
+        "car31",
+        "car32",
+        "car33",
+        "car34",
+        "car35",
+        "car36",
+        "car37",
+        "car38",
+        "car39",
+        "car4",
+        "car40",
+        "car41",
+        "car42",
+        "car43",
+        "car44",
+        "car45",
+        "car46",
+        "car47",
+        "car48",
+        "car49",
+        "car5",
+        "car50",
+        "car51",
+        "car52",
+        "car53",
+        "car54",
+        "car55",
+        "car56",
+        "car57",
+        "car58",
+        "car59",
+        "car6",
+        "car60",
+        "car61",
+        "car62",
+        "car63",
+        "car64",
+        "car65",
+        "car66",
+        "car67",
+        "car68",
+        "car69",
+        "car7",
+        "car70",
+        "car71",
+        "car72",
+        "car73",
+        "car74",
+        "car75",
+        "car76",
+        "car77",
+        "car78",
+        "car79",
+        "car8",
+        "car80",
+        "car81",
+        "car82",
+        "car83",
+        "car84",
+        "car85",
+        "car86",
+        "car9"
+      ],
+      "sensors": [
+        "NIR",
+        "VIS"
+      ],
+      "splits": [
+        "training",
+        "validation"
+      ]
+    },
+    {
+      "scene": "rider",
+      "n_videos": 21,
+      "sequences": [
+        "rider1",
+        "rider10",
+        "rider11",
+        "rider12",
+        "rider13",
+        "rider14",
+        "rider15",
+        "rider16",
+        "rider17",
+        "rider18",
+        "rider19",
+        "rider2",
+        "rider3",
+        "rider4",
+        "rider5",
+        "rider6",
+        "rider7",
+        "rider8",
+        "rider9"
+      ],
+      "sensors": [
+        "NIR",
+        "VIS"
+      ],
+      "splits": [
+        "training"
+      ]
+    },
+    {
+      "scene": "automobile",
+      "n_videos": 14,
+      "sequences": [
+        "automobile",
+        "automobile10",
+        "automobile11",
+        "automobile12",
+        "automobile13",
+        "automobile14",
+        "automobile2",
+        "automobile3",
+        "automobile4",
+        "automobile5",
+        "automobile6",
+        "automobile7",
+        "automobile8",
+        "automobile9"
+      ],
+      "sensors": [
+        "VIS"
+      ],
+      "splits": [
+        "training"
+      ]
+    },
+    {
+      "scene": "pedestrian",
+      "n_videos": 10,
+      "sequences": [
+        "pedestrian",
+        "pedestrian2",
+        "pedestrian3",
+        "pedestrian4",
+        "pedestrian5",
+        "pedestrian6",
+        "pedestrian7"
+      ],
+      "sensors": [
+        "NIR",
+        "VIS"
+      ],
+      "splits": [
+        "training"
+      ]
+    },
+    {
+      "scene": "pingpong",
+      "n_videos": 10,
+      "sequences": [
+        "pingpong",
+        "pingpong2",
+        "pingpong3",
+        "pingpong4",
+        "pingpong7"
+      ],
+      "sensors": [
+        "NIR",
+        "RedNIR",
+        "VIS"
+      ],
+      "splits": [
+        "training",
+        "update",
+        "validation"
+      ]
+    },
+    {
+      "scene": "pool",
+      "n_videos": 10,
+      "sequences": [
+        "pool10",
+        "pool11",
+        "pool12",
+        "pool5",
+        "pool9"
+      ],
+      "sensors": [
+        "RedNIR",
+        "VIS"
+      ],
+      "splits": [
+        "training"
+      ]
+    },
+    {
+      "scene": "rainystreet",
+      "n_videos": 10,
+      "sequences": [
+        "rainystreet10",
+        "rainystreet12",
+        "rainystreet16",
+        "rainystreet2",
+        "rainystreet5"
+      ],
+      "sensors": [
+        "RedNIR",
+        "VIS"
+      ],
+      "splits": [
+        "training"
+      ]
+    },
+    {
+      "scene": "dronecam",
+      "n_videos": 9,
+      "sequences": [
+        "dronecam1",
+        "dronecam2",
+        "dronecam3",
+        "dronecam4",
+        "dronecam5",
+        "dronecam6"
+      ],
+      "sensors": [
+        "RedNIR",
+        "VIS"
+      ],
+      "splits": [
+        "training",
+        "update",
+        "validation"
+      ]
+    },
+    {
+      "scene": "cards",
+      "n_videos": 8,
+      "sequences": [
+        "cards11",
+        "cards16",
+        "cards19",
+        "cards6"
+      ],
+      "sensors": [
+        "RedNIR",
+        "VIS"
+      ],
+      "splits": [
+        "training"
+      ]
+    },
+    {
+      "scene": "herbs",
+      "n_videos": 8,
+      "sequences": [
+        "herbs1",
+        "herbs2",
+        "herbs6",
+        "herbs7",
+        "herbs9"
+      ],
+      "sensors": [
+        "NIR",
+        "VIS"
+      ],
+      "splits": [
+        "validation"
+      ]
+    },
+    {
+      "scene": "leaves",
+      "n_videos": 8,
+      "sequences": [
+        "leaves",
+        "leaves1",
+        "leaves2",
+        "leaves3",
+        "leaves5",
+        "leaves6"
+      ],
+      "sensors": [
+        "NIR",
+        "RedNIR",
+        "VIS"
+      ],
+      "splits": [
+        "training",
+        "update"
+      ]
+    },
+    {
+      "scene": "pills",
+      "n_videos": 8,
+      "sequences": [
+        "pills2",
+        "pills5",
+        "pills7",
+        "pills8"
+      ],
+      "sensors": [
+        "RedNIR",
+        "VIS"
+      ],
+      "splits": [
+        "training",
+        "update",
+        "validation"
+      ]
+    },
+    {
+      "scene": "cranberries",
+      "n_videos": 7,
+      "sequences": [
+        "cranberries2",
+        "cranberries3",
+        "cranberries5",
+        "cranberries6",
+        "cranberries7"
+      ],
+      "sensors": [
+        "RedNIR",
+        "VIS"
+      ],
+      "splits": [
+        "training",
+        "update"
+      ]
+    },
+    {
+      "scene": "domino",
+      "n_videos": 7,
+      "sequences": [
+        "domino10",
+        "domino12",
+        "domino8",
+        "domino9"
+      ],
+      "sensors": [
+        "RedNIR",
+        "VIS"
+      ],
+      "splits": [
+        "ranking",
+        "validation"
+      ]
+    },
+    {
+      "scene": "rubik",
+      "n_videos": 7,
+      "sequences": [
+        "rubik",
+        "rubik2",
+        "rubik3",
+        "rubik4",
+        "rubik5",
+        "rubik6",
+        "rubik7"
+      ],
+      "sensors": [
+        "VIS"
+      ],
+      "splits": [
+        "training",
+        "update"
+      ]
+    },
+    {
+      "scene": "ball&mirror",
+      "n_videos": 6,
+      "sequences": [
+        "ball&mirror10",
+        "ball&mirror7",
+        "ball&mirror9"
+      ],
+      "sensors": [
+        "RedNIR",
+        "VIS"
+      ],
+      "splits": [
+        "training"
+      ]
+    },
+    {
+      "scene": "bus",
+      "n_videos": 6,
+      "sequences": [
+        "bus",
+        "bus2",
+        "bus3",
+        "bus4"
+      ],
+      "sensors": [
+        "NIR",
+        "VIS"
+      ],
+      "splits": [
+        "training"
+      ]
+    },
+    {
+      "scene": "cup",
+      "n_videos": 6,
+      "sequences": [
+        "cup",
+        "cup2",
+        "cup3",
+        "cup4",
+        "cup5",
+        "cup6"
+      ],
+      "sensors": [
+        "VIS"
+      ],
+      "splits": [
+        "training"
+      ]
+    },
+    {
+      "scene": "dashcam",
+      "n_videos": 6,
+      "sequences": [
+        "dashcam3",
+        "dashcam6",
+        "dashcam7"
+      ],
+      "sensors": [
+        "RedNIR",
+        "VIS"
+      ],
+      "splits": [
+        "training",
+        "validation"
+      ]
+    },
+    {
+      "scene": "dice",
+      "n_videos": 6,
+      "sequences": [
+        "dice1",
+        "dice2",
+        "dice3"
+      ],
+      "sensors": [
+        "RedNIR",
+        "VIS"
+      ],
+      "splits": [
+        "training"
+      ]
+    },
+    {
+      "scene": "duck",
+      "n_videos": 6,
+      "sequences": [
+        "duck3",
+        "duck4",
+        "duck5"
+      ],
+      "sensors": [
+        "RedNIR",
+        "VIS"
+      ],
+      "splits": [
+        "training"
+      ]
+    },
+    {
+      "scene": "football",
+      "n_videos": 6,
+      "sequences": [
+        "football1",
+        "football2",
+        "football5",
+        "football6"
+      ],
+      "sensors": [
+        "RedNIR",
+        "VIS"
+      ],
+      "splits": [
+        "training",
+        "update"
+      ]
+    },
+    {
+      "scene": "motorcycle",
+      "n_videos": 6,
+      "sequences": [
+        "motorcycle10",
+        "motorcycle11",
+        "motorcycle3",
+        "motorcycle4",
+        "motorcycle6",
+        "motorcycle8"
+      ],
+      "sensors": [
+        "NIR",
+        "VIS"
+      ],
+      "splits": [
+        "validation"
+      ]
+    },
+    {
+      "scene": "oranges",
+      "n_videos": 6,
+      "sequences": [
+        "oranges1",
+        "oranges10",
+        "oranges5",
+        "oranges7"
+      ],
+      "sensors": [
+        "RedNIR",
+        "VIS"
+      ],
+      "splits": [
+        "training",
+        "update"
+      ]
+    },
+    {
+      "scene": "whitecup",
+      "n_videos": 6,
+      "sequences": [
+        "whitecup1",
+        "whitecup2",
+        "whitecup3"
+      ],
+      "sensors": [
+        "RedNIR",
+        "VIS"
+      ],
+      "splits": [
+        "training"
+      ]
+    },
+    {
+      "scene": "basketball",
+      "n_videos": 5,
+      "sequences": [
+        "basketball",
+        "basketball1",
+        "basketball2",
+        "basketball3"
+      ],
+      "sensors": [
+        "NIR",
+        "VIS"
+      ],
+      "splits": [
+        "training"
+      ]
+    },
+    {
+      "scene": "toy",
+      "n_videos": 5,
+      "sequences": [
+        "toy",
+        "toy1",
+        "toy2",
+        "toy3"
+      ],
+      "sensors": [
+        "NIR",
+        "VIS"
+      ],
+      "splits": [
+        "training"
+      ]
+    },
+    {
+      "scene": "cloth",
+      "n_videos": 4,
+      "sequences": [
+        "cloth1",
+        "cloth3"
+      ],
+      "sensors": [
+        "RedNIR",
+        "VIS"
+      ],
+      "splits": [
+        "training"
+      ]
+    },
+    {
+      "scene": "high_person",
+      "n_videos": 4,
+      "sequences": [
+        "high_person1",
+        "high_person2",
+        "high_person3",
+        "high_person4"
+      ],
+      "sensors": [
+        "VIS"
+      ],
+      "splits": [
+        "update"
+      ]
+    },
+    {
+      "scene": "high_rider",
+      "n_videos": 4,
+      "sequences": [
+        "high_rider1",
+        "high_rider2",
+        "high_rider3",
+        "high_rider4"
+      ],
+      "sensors": [
+        "VIS"
+      ],
+      "splits": [
+        "update"
+      ]
+    },
+    {
+      "scene": "l_person",
+      "n_videos": 4,
+      "sequences": [
+        "L_person",
+        "L_person7",
+        "L_person8",
+        "L_person9"
+      ],
+      "sensors": [
+        "VIS"
+      ],
+      "splits": [
+        "training"
+      ]
+    },
+    {
+      "scene": "officechair",
+      "n_videos": 4,
+      "sequences": [
+        "officechair1",
+        "officechair2"
+      ],
+      "sensors": [
+        "RedNIR",
+        "VIS"
+      ],
+      "splits": [
+        "training"
+      ]
+    },
+    {
+      "scene": "partylights",
+      "n_videos": 4,
+      "sequences": [
+        "partylights3",
+        "partylights6"
+      ],
+      "sensors": [
+        "RedNIR",
+        "VIS"
+      ],
+      "splits": [
+        "training"
+      ]
+    },
+    {
+      "scene": "pen",
+      "n_videos": 4,
+      "sequences": [
+        "pen",
+        "pen2",
+        "pen3",
+        "pen4"
+      ],
+      "sensors": [
+        "VIS"
+      ],
+      "splits": [
+        "training"
+      ]
+    },
+    {
+      "scene": "people",
+      "n_videos": 4,
+      "sequences": [
+        "people",
+        "people2",
+        "people3",
+        "people4"
+      ],
+      "sensors": [
+        "VIS"
+      ],
+      "splits": [
+        "training"
+      ]
+    },
+    {
+      "scene": "rccar",
+      "n_videos": 4,
+      "sequences": [
+        "rccar2",
+        "rccar3"
+      ],
+      "sensors": [
+        "RedNIR",
+        "VIS"
+      ],
+      "splits": [
+        "validation"
+      ]
+    },
+    {
+      "scene": "truck",
+      "n_videos": 4,
+      "sequences": [
+        "truck1",
+        "truck3",
+        "truck5"
+      ],
+      "sensors": [
+        "NIR",
+        "VIS"
+      ],
+      "splits": [
+        "training",
+        "validation"
+      ]
+    },
+    {
+      "scene": "backpack",
+      "n_videos": 3,
+      "sequences": [
+        "backpack3",
+        "backpack4"
+      ],
+      "sensors": [
+        "RedNIR",
+        "VIS"
+      ],
+      "splits": [
+        "training",
+        "update"
+      ]
+    },
+    {
+      "scene": "bee",
+      "n_videos": 3,
+      "sequences": [
+        "bee1",
+        "bee2",
+        "bee3"
+      ],
+      "sensors": [
+        "NIR",
+        "RedNIR"
+      ],
+      "splits": [
+        "validation"
+      ]
+    },
+    {
+      "scene": "cat",
+      "n_videos": 3,
+      "sequences": [
+        "cat1",
+        "cat2",
+        "cat3"
+      ],
+      "sensors": [
+        "VIS"
+      ],
+      "splits": [
+        "validation"
+      ]
+    },
+    {
+      "scene": "clamp",
+      "n_videos": 3,
+      "sequences": [
+        "clamp",
+        "clamp2",
+        "clamp3"
+      ],
+      "sensors": [
+        "VIS"
+      ],
+      "splits": [
+        "training"
+      ]
+    },
+    {
+      "scene": "drone",
+      "n_videos": 3,
+      "sequences": [
+        "drone2",
+        "drone4"
+      ],
+      "sensors": [
+        "RedNIR",
+        "VIS"
+      ],
+      "splits": [
+        "training",
+        "update"
+      ]
+    },
+    {
+      "scene": "droneshow",
+      "n_videos": 3,
+      "sequences": [
+        "droneshow2",
+        "droneshow4"
+      ],
+      "sensors": [
+        "RedNIR",
+        "VIS"
+      ],
+      "splits": [
+        "training",
+        "update"
+      ]
+    },
+    {
+      "scene": "high_car",
+      "n_videos": 3,
+      "sequences": [
+        "high_car1",
+        "high_car2",
+        "high_car3"
+      ],
+      "sensors": [
+        "VIS"
+      ],
+      "splits": [
+        "update"
+      ]
+    },
+    {
+      "scene": "jelly",
+      "n_videos": 3,
+      "sequences": [
+        "jelly1",
+        "jelly2",
+        "jelly3"
+      ],
+      "sensors": [
+        "NIR",
+        "VIS"
+      ],
+      "splits": [
+        "validation"
+      ]
+    },
+    {
+      "scene": "rubber_duck",
+      "n_videos": 3,
+      "sequences": [
+        "Rubber_duck",
+        "Rubber_duck2",
+        "Rubber_duck3"
+      ],
+      "sensors": [
+        "VIS"
+      ],
+      "splits": [
+        "update"
+      ]
+    },
+    {
+      "scene": "s_soccer",
+      "n_videos": 3,
+      "sequences": [
+        "S_soccer1",
+        "S_soccer3",
+        "S_soccer4"
+      ],
+      "sensors": [
+        "VIS"
+      ],
+      "splits": [
+        "training"
+      ]
+    },
+    {
+      "scene": "ball",
+      "n_videos": 2,
+      "sequences": [
+        "ball"
+      ],
+      "sensors": [
+        "NIR",
+        "VIS"
+      ],
+      "splits": [
+        "training"
+      ]
+    },
+    {
+      "scene": "board",
+      "n_videos": 2,
+      "sequences": [
+        "board",
+        "board2"
+      ],
+      "sensors": [
+        "VIS"
+      ],
+      "splits": [
+        "training"
+      ]
+    },
+    {
+      "scene": "bytheriver",
+      "n_videos": 2,
+      "sequences": [
+        "bytheriver1"
+      ],
+      "sensors": [
+        "RedNIR",
+        "VIS"
+      ],
+      "splits": [
+        "training"
+      ]
+    },
+    {
+      "scene": "doll",
+      "n_videos": 2,
+      "sequences": [
+        "doll1",
+        "doll3"
+      ],
+      "sensors": [
+        "VIS"
+      ],
+      "splits": [
+        "validation"
+      ]
+    },
+    {
+      "scene": "earphone_case",
+      "n_videos": 2,
+      "sequences": [
+        "earphone_case1",
+        "earphone_case2"
+      ],
+      "sensors": [
+        "VIS"
+      ],
+      "splits": [
+        "validation"
+      ]
+    },
+    {
+      "scene": "face",
+      "n_videos": 2,
+      "sequences": [
+        "face",
+        "face2"
+      ],
+      "sensors": [
+        "VIS"
+      ],
+      "splits": [
+        "training"
+      ]
+    },
+    {
+      "scene": "flower",
+      "n_videos": 2,
+      "sequences": [
+        "flower1"
+      ],
+      "sensors": [
+        "RedNIR",
+        "VIS"
+      ],
+      "splits": [
+        "validation"
+      ]
+    },
+    {
+      "scene": "forest",
+      "n_videos": 2,
+      "sequences": [
+        "forest",
+        "forest2"
+      ],
+      "sensors": [
+        "VIS"
+      ],
+      "splits": [
+        "training"
+      ]
+    },
+    {
+      "scene": "glass",
+      "n_videos": 2,
+      "sequences": [
+        "glass2"
+      ],
+      "sensors": [
+        "RedNIR",
+        "VIS"
+      ],
+      "splits": [
+        "training"
+      ]
+    },
+    {
+      "scene": "heartsurgery",
+      "n_videos": 2,
+      "sequences": [
+        "heartsurgery2",
+        "heartsurgery5"
+      ],
+      "sensors": [
+        "VIS"
+      ],
+      "splits": [
+        "training",
+        "update"
+      ]
+    },
+    {
+      "scene": "high_playground",
+      "n_videos": 2,
+      "sequences": [
+        "high_playground1",
+        "high_playground2"
+      ],
+      "sensors": [
+        "VIS"
+      ],
+      "splits": [
+        "update"
+      ]
+    },
+    {
+      "scene": "kangaroo",
+      "n_videos": 2,
+      "sequences": [
+        "kangaroo",
+        "kangaroo2"
+      ],
+      "sensors": [
+        "VIS"
+      ],
+      "splits": [
+        "training"
+      ]
+    },
+    {
+      "scene": "l_basketball",
+      "n_videos": 2,
+      "sequences": [
+        "L_basketball",
+        "L_basketball2"
+      ],
+      "sensors": [
+        "VIS"
+      ],
+      "splits": [
+        "training"
+      ]
+    },
+    {
+      "scene": "l_car",
+      "n_videos": 2,
+      "sequences": [
+        "L_car2",
+        "L_car3"
+      ],
+      "sensors": [
+        "VIS"
+      ],
+      "splits": [
+        "training"
+      ]
+    },
+    {
+      "scene": "marble",
+      "n_videos": 2,
+      "sequences": [
+        "marble7"
+      ],
+      "sensors": [
+        "RedNIR",
+        "VIS"
+      ],
+      "splits": [
+        "validation"
+      ]
+    },
+    {
+      "scene": "officefan",
+      "n_videos": 2,
+      "sequences": [
+        "officefan2"
+      ],
+      "sensors": [
+        "RedNIR",
+        "VIS"
+      ],
+      "splits": [
+        "training"
+      ]
+    },
+    {
+      "scene": "receipts",
+      "n_videos": 2,
+      "sequences": [
+        "receipts3"
+      ],
+      "sensors": [
+        "RedNIR",
+        "VIS"
+      ],
+      "splits": [
+        "training"
+      ]
+    },
+    {
+      "scene": "s_runner",
+      "n_videos": 2,
+      "sequences": [
+        "S_runner1",
+        "S_runner2"
+      ],
+      "sensors": [
+        "VIS"
+      ],
+      "splits": [
+        "training"
+      ]
+    },
+    {
+      "scene": "snow_table_tennis",
+      "n_videos": 2,
+      "sequences": [
+        "snow_table_tennis3",
+        "snow_table_tennis4"
+      ],
+      "sensors": [
+        "VIS"
+      ],
+      "splits": [
+        "update"
+      ]
+    },
+    {
+      "scene": "toy_car",
+      "n_videos": 2,
+      "sequences": [
+        "toy_car",
+        "toy_car2"
+      ],
+      "sensors": [
+        "NIR"
+      ],
+      "splits": [
+        "training"
+      ]
+    },
+    {
+      "scene": "walker",
+      "n_videos": 2,
+      "sequences": [
+        "walker1",
+        "walker2"
+      ],
+      "sensors": [
+        "VIS"
+      ],
+      "splits": [
+        "validation"
+      ]
+    },
+    {
+      "scene": "ant",
+      "n_videos": 1,
+      "sequences": [
+        "ant"
+      ],
+      "sensors": [
+        "VIS"
+      ],
+      "splits": [
+        "update"
+      ]
+    },
+    {
+      "scene": "apple",
+      "n_videos": 1,
+      "sequences": [
+        "apple"
+      ],
+      "sensors": [
+        "VIS"
+      ],
+      "splits": [
+        "update"
+      ]
+    },
+    {
+      "scene": "athlete",
+      "n_videos": 1,
+      "sequences": [
+        "athlete1"
+      ],
+      "sensors": [
+        "VIS"
+      ],
+      "splits": [
+        "validation"
+      ]
+    },
+    {
+      "scene": "badminton",
+      "n_videos": 1,
+      "sequences": [
+        "badminton"
+      ],
+      "sensors": [
+        "VIS"
+      ],
+      "splits": [
+        "update"
+      ]
+    },
+    {
+      "scene": "ball_holder",
+      "n_videos": 1,
+      "sequences": [
+        "ball_holder"
+      ],
+      "sensors": [
+        "VIS"
+      ],
+      "splits": [
+        "update"
+      ]
+    },
+    {
+      "scene": "balloon",
+      "n_videos": 1,
+      "sequences": [
+        "balloon"
+      ],
+      "sensors": [
+        "NIR"
+      ],
+      "splits": [
+        "training"
+      ]
+    },
+    {
+      "scene": "bicycle",
+      "n_videos": 1,
+      "sequences": [
+        "bicycle1"
+      ],
+      "sensors": [
+        "VIS"
+      ],
+      "splits": [
+        "validation"
+      ]
+    },
+    {
+      "scene": "blackball",
+      "n_videos": 1,
+      "sequences": [
+        "blackball2"
+      ],
+      "sensors": [
+        "NIR"
+      ],
+      "splits": [
+        "ranking"
+      ]
+    },
+    {
+      "scene": "book",
+      "n_videos": 1,
+      "sequences": [
+        "book"
+      ],
+      "sensors": [
+        "VIS"
+      ],
+      "splits": [
+        "training"
+      ]
+    },
+    {
+      "scene": "bracelet",
+      "n_videos": 1,
+      "sequences": [
+        "bracelet"
+      ],
+      "sensors": [
+        "NIR"
+      ],
+      "splits": [
+        "training"
+      ]
+    },
+    {
+      "scene": "campus",
+      "n_videos": 1,
+      "sequences": [
+        "campus"
+      ],
+      "sensors": [
+        "VIS"
+      ],
+      "splits": [
+        "training"
+      ]
+    },
+    {
+      "scene": "card",
+      "n_videos": 1,
+      "sequences": [
+        "card"
+      ],
+      "sensors": [
+        "VIS"
+      ],
+      "splits": [
+        "training"
+      ]
+    },
+    {
+      "scene": "cd_mirror",
+      "n_videos": 1,
+      "sequences": [
+        "CD_mirror1"
+      ],
+      "sensors": [
+        "VIS"
+      ],
+      "splits": [
+        "ranking"
+      ]
+    },
+    {
+      "scene": "clip",
+      "n_videos": 1,
+      "sequences": [
+        "clip2"
+      ],
+      "sensors": [
+        "VIS"
+      ],
+      "splits": [
+        "validation"
+      ]
+    },
+    {
+      "scene": "coin",
+      "n_videos": 1,
+      "sequences": [
+        "coin"
+      ],
+      "sensors": [
+        "VIS"
+      ],
+      "splits": [
+        "training"
+      ]
+    },
+    {
+      "scene": "coke",
+      "n_videos": 1,
+      "sequences": [
+        "coke"
+      ],
+      "sensors": [
+        "VIS"
+      ],
+      "splits": [
+        "training"
+      ]
+    },
+    {
+      "scene": "dog",
+      "n_videos": 1,
+      "sequences": [
+        "dog"
+      ],
+      "sensors": [
+        "VIS"
+      ],
+      "splits": [
+        "validation"
+      ]
+    },
+    {
+      "scene": "drive",
+      "n_videos": 1,
+      "sequences": [
+        "drive"
+      ],
+      "sensors": [
+        "VIS"
+      ],
+      "splits": [
+        "training"
+      ]
+    },
+    {
+      "scene": "drone_mirror",
+      "n_videos": 1,
+      "sequences": [
+        "drone_mirror"
+      ],
+      "sensors": [
+        "NIR"
+      ],
+      "splits": [
+        "ranking"
+      ]
+    },
+    {
+      "scene": "dryleaf",
+      "n_videos": 1,
+      "sequences": [
+        "dryleaf1"
+      ],
+      "sensors": [
+        "NIR"
+      ],
+      "splits": [
+        "validation"
+      ]
+    },
+    {
+      "scene": "esophagectomy",
+      "n_videos": 1,
+      "sequences": [
+        "esophagectomy1"
+      ],
+      "sensors": [
+        "VIS"
+      ],
+      "splits": [
+        "training"
+      ]
+    },
+    {
+      "scene": "excavator",
+      "n_videos": 1,
+      "sequences": [
+        "excavator"
+      ],
+      "sensors": [
+        "VIS"
+      ],
+      "splits": [
+        "training"
+      ]
+    },
+    {
+      "scene": "fake_orange",
+      "n_videos": 1,
+      "sequences": [
+        "fake_orange"
+      ],
+      "sensors": [
+        "NIR"
+      ],
+      "splits": [
+        "training"
+      ]
+    },
+    {
+      "scene": "folium",
+      "n_videos": 1,
+      "sequences": [
+        "folium"
+      ],
+      "sensors": [
+        "VIS"
+      ],
+      "splits": [
+        "validation"
+      ]
+    },
+    {
+      "scene": "foot",
+      "n_videos": 1,
+      "sequences": [
+        "foot1"
+      ],
+      "sensors": [
+        "RedNIR"
+      ],
+      "splits": [
+        "update"
+      ]
+    },
+    {
+      "scene": "fruit",
+      "n_videos": 1,
+      "sequences": [
+        "fruit"
+      ],
+      "sensors": [
+        "VIS"
+      ],
+      "splits": [
+        "training"
+      ]
+    },
+    {
+      "scene": "glass_cup",
+      "n_videos": 1,
+      "sequences": [
+        "glass_cup"
+      ],
+      "sensors": [
+        "NIR"
+      ],
+      "splits": [
+        "training"
+      ]
+    },
+    {
+      "scene": "grove",
+      "n_videos": 1,
+      "sequences": [
+        "grove"
+      ],
+      "sensors": [
+        "NIR"
+      ],
+      "splits": [
+        "training"
+      ]
+    },
+    {
+      "scene": "hand",
+      "n_videos": 1,
+      "sequences": [
+        "hand"
+      ],
+      "sensors": [
+        "VIS"
+      ],
+      "splits": [
+        "training"
+      ]
+    },
+    {
+      "scene": "hat",
+      "n_videos": 1,
+      "sequences": [
+        "hat"
+      ],
+      "sensors": [
+        "VIS"
+      ],
+      "splits": [
+        "training"
+      ]
+    },
+    {
+      "scene": "head",
+      "n_videos": 1,
+      "sequences": [
+        "head"
+      ],
+      "sensors": [
+        "VIS"
+      ],
+      "splits": [
+        "validation"
+      ]
+    },
+    {
+      "scene": "headset",
+      "n_videos": 1,
+      "sequences": [
+        "headset"
+      ],
+      "sensors": [
+        "VIS"
+      ],
+      "splits": [
+        "validation"
+      ]
+    },
+    {
+      "scene": "high_truck",
+      "n_videos": 1,
+      "sequences": [
+        "high_truck"
+      ],
+      "sensors": [
+        "VIS"
+      ],
+      "splits": [
+        "update"
+      ]
+    },
+    {
+      "scene": "keyboard",
+      "n_videos": 1,
+      "sequences": [
+        "keyboard"
+      ],
+      "sensors": [
+        "NIR"
+      ],
+      "splits": [
+        "training"
+      ]
+    },
+    {
+      "scene": "l_basketball_person",
+      "n_videos": 1,
+      "sequences": [
+        "L_basketball_person"
+      ],
+      "sensors": [
+        "VIS"
+      ],
+      "splits": [
+        "training"
+      ]
+    },
+    {
+      "scene": "l_runner",
+      "n_videos": 1,
+      "sequences": [
+        "L_runner"
+      ],
+      "sensors": [
+        "VIS"
+      ],
+      "splits": [
+        "training"
+      ]
+    },
+    {
+      "scene": "leaf",
+      "n_videos": 1,
+      "sequences": [
+        "leaf"
+      ],
+      "sensors": [
+        "VIS"
+      ],
+      "splits": [
+        "training"
+      ]
+    },
+    {
+      "scene": "marblerun",
+      "n_videos": 1,
+      "sequences": [
+        "marblerun2"
+      ],
+      "sensors": [
+        "RedNIR"
+      ],
+      "splits": [
+        "validation"
+      ]
+    },
+    {
+      "scene": "mirror_egg",
+      "n_videos": 1,
+      "sequences": [
+        "mirror_egg"
+      ],
+      "sensors": [
+        "VIS"
+      ],
+      "splits": [
+        "update"
+      ]
+    },
+    {
+      "scene": "moss",
+      "n_videos": 1,
+      "sequences": [
+        "moss2"
+      ],
+      "sensors": [
+        "NIR"
+      ],
+      "splits": [
+        "validation"
+      ]
+    },
+    {
+      "scene": "paper",
+      "n_videos": 1,
+      "sequences": [
+        "paper"
+      ],
+      "sensors": [
+        "VIS"
+      ],
+      "splits": [
+        "training"
+      ]
+    },
+    {
+      "scene": "paper_crane",
+      "n_videos": 1,
+      "sequences": [
+        "paper_crane"
+      ],
+      "sensors": [
+        "NIR"
+      ],
+      "splits": [
+        "training"
+      ]
+    },
+    {
+      "scene": "paper_frog",
+      "n_videos": 1,
+      "sequences": [
+        "paper_frog"
+      ],
+      "sensors": [
+        "NIR"
+      ],
+      "splits": [
+        "training"
+      ]
+    },
+    {
+      "scene": "park",
+      "n_videos": 1,
+      "sequences": [
+        "park"
+      ],
+      "sensors": [
+        "NIR"
+      ],
+      "splits": [
+        "training"
+      ]
+    },
+    {
+      "scene": "pedestrain",
+      "n_videos": 1,
+      "sequences": [
+        "pedestrain"
+      ],
+      "sensors": [
+        "VIS"
+      ],
+      "splits": [
+        "training"
+      ]
+    },
+    {
+      "scene": "plastic_cups",
+      "n_videos": 1,
+      "sequences": [
+        "plastic_cups"
+      ],
+      "sensors": [
+        "NIR"
+      ],
+      "splits": [
+        "training"
+      ]
+    },
+    {
+      "scene": "player",
+      "n_videos": 1,
+      "sequences": [
+        "player"
+      ],
+      "sensors": [
+        "VIS"
+      ],
+      "splits": [
+        "training"
+      ]
+    },
+    {
+      "scene": "playground",
+      "n_videos": 1,
+      "sequences": [
+        "playground"
+      ],
+      "sensors": [
+        "VIS"
+      ],
+      "splits": [
+        "training"
+      ]
+    },
+    {
+      "scene": "poker",
+      "n_videos": 1,
+      "sequences": [
+        "poker1"
+      ],
+      "sensors": [
+        "NIR"
+      ],
+      "splits": [
+        "validation"
+      ]
+    },
+    {
+      "scene": "real_pear",
+      "n_videos": 1,
+      "sequences": [
+        "real_pear"
+      ],
+      "sensors": [
+        "NIR"
+      ],
+      "splits": [
+        "training"
+      ]
+    },
+    {
+      "scene": "redbag",
+      "n_videos": 1,
+      "sequences": [
+        "redbag"
+      ],
+      "sensors": [
+        "NIR"
+      ],
+      "splits": [
+        "training"
+      ]
+    },
+    {
+      "scene": "s_jump",
+      "n_videos": 1,
+      "sequences": [
+        "S_jump2"
+      ],
+      "sensors": [
+        "VIS"
+      ],
+      "splits": [
+        "training"
+      ]
+    },
+    {
+      "scene": "s_person",
+      "n_videos": 1,
+      "sequences": [
+        "S_person2"
+      ],
+      "sensors": [
+        "VIS"
+      ],
+      "splits": [
+        "training"
+      ]
+    },
+    {
+      "scene": "s_volleyball",
+      "n_videos": 1,
+      "sequences": [
+        "S_volleyball1"
+      ],
+      "sensors": [
+        "VIS"
+      ],
+      "splits": [
+        "training"
+      ]
+    },
+    {
+      "scene": "s_walker",
+      "n_videos": 1,
+      "sequences": [
+        "S_walker"
+      ],
+      "sensors": [
+        "VIS"
+      ],
+      "splits": [
+        "training"
+      ]
+    },
+    {
+      "scene": "s_warmup",
+      "n_videos": 1,
+      "sequences": [
+        "S_warmup"
+      ],
+      "sensors": [
+        "VIS"
+      ],
+      "splits": [
+        "training"
+      ]
+    },
+    {
+      "scene": "setaria",
+      "n_videos": 1,
+      "sequences": [
+        "setaria1"
+      ],
+      "sensors": [
+        "NIR"
+      ],
+      "splits": [
+        "validation"
+      ]
+    },
+    {
+      "scene": "shadow",
+      "n_videos": 1,
+      "sequences": [
+        "shadow"
+      ],
+      "sensors": [
+        "NIR"
+      ],
+      "splits": [
+        "training"
+      ]
+    },
+    {
+      "scene": "snow_card",
+      "n_videos": 1,
+      "sequences": [
+        "snow_card"
+      ],
+      "sensors": [
+        "VIS"
+      ],
+      "splits": [
+        "update"
+      ]
+    },
+    {
+      "scene": "snow_tennis",
+      "n_videos": 1,
+      "sequences": [
+        "snow_tennis"
+      ],
+      "sensors": [
+        "VIS"
+      ],
+      "splits": [
+        "update"
+      ]
+    },
+    {
+      "scene": "soccer",
+      "n_videos": 1,
+      "sequences": [
+        "soccer1"
+      ],
+      "sensors": [
+        "RedNIR"
+      ],
+      "splits": [
+        "ranking"
+      ]
+    },
+    {
+      "scene": "stone",
+      "n_videos": 1,
+      "sequences": [
+        "stone"
+      ],
+      "sensors": [
+        "NIR"
+      ],
+      "splits": [
+        "training"
+      ]
+    },
+    {
+      "scene": "student",
+      "n_videos": 1,
+      "sequences": [
+        "student"
+      ],
+      "sensors": [
+        "VIS"
+      ],
+      "splits": [
+        "training"
+      ]
+    },
+    {
+      "scene": "surround_car",
+      "n_videos": 1,
+      "sequences": [
+        "surround_car"
+      ],
+      "sensors": [
+        "VIS"
+      ],
+      "splits": [
+        "update"
+      ]
+    },
+    {
+      "scene": "surround_person",
+      "n_videos": 1,
+      "sequences": [
+        "surround_person"
+      ],
+      "sensors": [
+        "VIS"
+      ],
+      "splits": [
+        "update"
+      ]
+    },
+    {
+      "scene": "taxi",
+      "n_videos": 1,
+      "sequences": [
+        "taxi"
+      ],
+      "sensors": [
+        "VIS"
+      ],
+      "splits": [
+        "training"
+      ]
+    },
+    {
+      "scene": "trucker",
+      "n_videos": 1,
+      "sequences": [
+        "trucker"
+      ],
+      "sensors": [
+        "VIS"
+      ],
+      "splits": [
+        "training"
+      ]
+    },
+    {
+      "scene": "turkey",
+      "n_videos": 1,
+      "sequences": [
+        "turkey"
+      ],
+      "sensors": [
+        "NIR"
+      ],
+      "splits": [
+        "training"
+      ]
+    },
+    {
+      "scene": "vegetation",
+      "n_videos": 1,
+      "sequences": [
+        "vegetation1"
+      ],
+      "sensors": [
+        "NIR"
+      ],
+      "splits": [
+        "validation"
+      ]
+    },
+    {
+      "scene": "worker",
+      "n_videos": 1,
+      "sequences": [
+        "worker"
+      ],
+      "sensors": [
+        "VIS"
+      ],
+      "splits": [
+        "training"
+      ]
+    },
+    {
+      "scene": "yo_yo",
+      "n_videos": 1,
+      "sequences": [
+        "yo_yo"
+      ],
+      "sensors": [
+        "NIR"
+      ],
+      "splits": [
+        "training"
+      ]
+    }
+  ],
+  "extra_files": [
+    {
+      "remote_path": "training/HSI-RedNIR-FalseColor/readme.txt",
+      "archive_bytes": 747
+    },
+    {
+      "remote_path": "training/HSI-RedNIR/readme.txt",
+      "archive_bytes": 747
+    },
+    {
+      "remote_path": "training/HSI-NIR-FalseColor/readme.txt",
+      "archive_bytes": 1041
+    }
+  ]
+}

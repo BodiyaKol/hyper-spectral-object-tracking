@@ -37,6 +37,10 @@ results/full-model/*
 results/convolution_testing/*
 results/projector_testing/*
 results/cnn_adapter_testing/*
+# Dataset inventory: keep only the shareable summary and metadata listing.
+results/inventory/*
+!results/inventory/summary.json
+!results/inventory/listing.csv
 
 # Byte-compiled / optimized / DLL files
 __pycache__/

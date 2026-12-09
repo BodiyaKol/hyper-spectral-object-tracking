@@ -101,33 +101,39 @@ GROUNDTRUTH_FILE = "groundtruth_rect.txt"  # boxes for every frame
 INIT_RECT_FILE = "init_rect.txt"  # box for the first frame only
 
 
-def read_bbox_file(path: str | Path) -> list[BBox]:
-	"""Read (x, y, width, height) boxes, one per line.
+def parse_bbox_text(text: str, source: str | Path = "<text>") -> list[BBox]:
+	"""Parse (x, y, width, height) boxes from bbox-file text, one box per line.
 
 	Numbers may be separated by tabs, spaces or commas; trailing separators,
 	Windows line endings and float values (e.g. "253.0") are accepted.
-	A line that does not contain exactly 4 numbers raises ValueError.
+	A line that does not contain exactly 4 numbers raises ValueError; ``source``
+	only names the origin in error messages.
 	"""
-	path = Path(path)
 	boxes: list[BBox] = []
-	for line_number, line in enumerate(path.read_text(encoding="utf-8-sig").splitlines(), start=1):
+	for line_number, line in enumerate(text.splitlines(), start=1):
 		stripped = line.strip()
 		if not stripped:
 			continue
 		parts = [part for part in re.split(r"[,\s]+", stripped) if part]
 		if len(parts) != 4:
 			raise ValueError(
-				f"{path}:{line_number}: expected 4 numbers (x, y, width, height), got {line!r}"
+				f"{source}:{line_number}: expected 4 numbers (x, y, width, height), got {line!r}"
 			)
 		try:
 			x, y, width, height = (float(part) for part in parts)
 		except ValueError as exc:
-			raise ValueError(f"{path}:{line_number}: not a number in {line!r}") from exc
+			raise ValueError(f"{source}:{line_number}: not a number in {line!r}") from exc
 		boxes.append((x, y, width, height))
 
 	if not boxes:
-		raise ValueError(f"No boxes found in {path}")
+		raise ValueError(f"No boxes found in {source}")
 	return boxes
+
+
+def read_bbox_file(path: str | Path) -> list[BBox]:
+	"""Read (x, y, width, height) boxes, one per line (see parse_bbox_text)."""
+	path = Path(path)
+	return parse_bbox_text(path.read_text(encoding="utf-8-sig"), source=path)
 
 
 def _list_frames(directory: Path, extensions: set[str]) -> list[Path]:
