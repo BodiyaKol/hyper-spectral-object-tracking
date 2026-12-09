@@ -1,0 +1,123 @@
+{
+  "VIS": {
+    "max_frame_gap": 23,
+    "frame_stride": 4,
+    "crop_context": 11.541,
+    "min_crop_px": 64,
+    "max_crop_px": 320,
+    "crop_side_median_px": 320.0,
+    "crop_side_clipped_fraction": 0.6174639649049509,
+    "mean_crop_area_px": 79242.3,
+    "channels": 16,
+    "dataset_size": {
+      "50": {
+        "frames": 10350,
+        "raw_gb": 26.245,
+        "compressed_gb": 13.123
+      },
+      "100": {
+        "frames": 20653,
+        "raw_gb": 52.371,
+        "compressed_gb": 26.185
+      },
+      "200": {
+        "frames": 40584,
+        "raw_gb": 102.911,
+        "compressed_gb": 51.456
+      }
+    },
+    "why": {
+      "max_frame_gap": "largest gap g with p90(shift / sqrt(w*h)) <= 2.0 for all gaps <= g (half of search factor 4.0); p90 at g=23 is 1.977; clamped to [1, 100]",
+      "frame_stride": "smallest gap with p50(shift / sqrt(w*h)) >= 0.1; p50 at g=4 is 0.114; clamped to [1, 10]",
+      "crop_context": "(4.0 + 3.0) * exp(2 * 0.25) = 11.541 target sizes per crop side: 2 x (search half-side 2.0 + max center shift 1.5) for a box grown by a 2-sigma scale jitter; side clamped to [64, 320] px",
+      "dataset_size": "sum(min(N, video length)) x mean crop area 79242 px x 16 bands x 2 bytes (uint16); compressed = raw x 0.5"
+    }
+  },
+  "NIR": {
+    "max_frame_gap": 16,
+    "frame_stride": 3,
+    "crop_context": 11.541,
+    "min_crop_px": 64,
+    "max_crop_px": 320,
+    "crop_side_median_px": 294.5,
+    "crop_side_clipped_fraction": 0.4435857805255023,
+    "mean_crop_area_px": 72968.7,
+    "channels": 25,
+    "dataset_size": {
+      "50": {
+        "frames": 4900,
+        "raw_gb": 17.877,
+        "compressed_gb": 8.939
+      },
+      "100": {
+        "frames": 9574,
+        "raw_gb": 34.93,
+        "compressed_gb": 17.465
+      },
+      "200": {
+        "frames": 14354,
+        "raw_gb": 52.37,
+        "compressed_gb": 26.185
+      }
+    },
+    "why": {
+      "max_frame_gap": "largest gap g with p90(shift / sqrt(w*h)) <= 2.0 for all gaps <= g (half of search factor 4.0); p90 at g=16 is 1.895; clamped to [1, 100]",
+      "frame_stride": "smallest gap with p50(shift / sqrt(w*h)) >= 0.1; p50 at g=3 is 0.142; clamped to [1, 10]",
+      "crop_context": "(4.0 + 3.0) * exp(2 * 0.25) = 11.541 target sizes per crop side: 2 x (search half-side 2.0 + max center shift 1.5) for a box grown by a 2-sigma scale jitter; side clamped to [64, 320] px",
+      "dataset_size": "sum(min(N, video length)) x mean crop area 72969 px x 25 bands x 2 bytes (uint16); compressed = raw x 0.5"
+    }
+  },
+  "RedNIR": {
+    "max_frame_gap": 22,
+    "frame_stride": 6,
+    "crop_context": 11.541,
+    "min_crop_px": 64,
+    "max_crop_px": 320,
+    "crop_side_median_px": 320.0,
+    "crop_side_clipped_fraction": 0.625463377221015,
+    "mean_crop_area_px": 81163.2,
+    "channels": 15,
+    "dataset_size": {
+      "50": {
+        "frames": 3650,
+        "raw_gb": 8.887,
+        "compressed_gb": 4.444
+      },
+      "100": {
+        "frames": 7300,
+        "raw_gb": 17.775,
+        "compressed_gb": 8.887
+      },
+      "200": {
+        "frames": 14600,
+        "raw_gb": 35.549,
+        "compressed_gb": 17.775
+      }
+    },
+    "why": {
+      "max_frame_gap": "largest gap g with p90(shift / sqrt(w*h)) <= 2.0 for all gaps <= g (half of search factor 4.0); p90 at g=22 is 1.995; clamped to [1, 100]",
+      "frame_stride": "smallest gap with p50(shift / sqrt(w*h)) >= 0.1; p50 at g=6 is 0.116; clamped to [1, 10]",
+      "crop_context": "(4.0 + 3.0) * exp(2 * 0.25) = 11.541 target sizes per crop side: 2 x (search half-side 2.0 + max center shift 1.5) for a box grown by a 2-sigma scale jitter; side clamped to [64, 320] px",
+      "dataset_size": "sum(min(N, video length)) x mean crop area 81163 px x 15 bands x 2 bytes (uint16); compressed = raw x 0.5"
+    }
+  },
+  "total": {
+    "dataset_size": {
+      "50": {
+        "frames": 18900,
+        "raw_gb": 53.009,
+        "compressed_gb": 26.506
+      },
+      "100": {
+        "frames": 37527,
+        "raw_gb": 105.076,
+        "compressed_gb": 52.537
+      },
+      "200": {
+        "frames": 69538,
+        "raw_gb": 190.83,
+        "compressed_gb": 95.416
+      }
+    }
+  }
+}

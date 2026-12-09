@@ -1,0 +1,9 @@
+sensor,origin,videos,frames
+VIS,unknown,207,95962
+NIR,hot2026,29,4247
+NIR,whispers2023_train,39,7723
+NIR,whispers2023_val,30,4856
+RedNIR,hot2026,37,16126
+RedNIR,whispers2023_train,15,6412
+RedNIR,whispers2023_val,11,3500
+RedNIR,whispers2024,10,5474

@@ -41,6 +41,9 @@ results/cnn_adapter_testing/*
 results/inventory/*
 !results/inventory/summary.json
 !results/inventory/listing.csv
+# EDA and split outputs are small (tables, reports, PNG plots) and are committed.
+!results/eda/
+!results/splits/
 
 # Byte-compiled / optimized / DLL files
 __pycache__/
