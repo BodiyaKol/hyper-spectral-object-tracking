@@ -12,7 +12,10 @@ SEQUENCE_COLUMNS = [
     "origin",
     "gt_source",
     "has_groundtruth",
+    "has_init_rect",
     "n_gt",
+    "n_frames_hsi",
+    "n_frames_false_color",
 ]
 INVENTORY_COLUMNS = [
     "kind",
@@ -53,7 +56,8 @@ def make_inventory(tmp_path):
     Each video dict needs ``sensor``, ``sequence`` and ``boxes``; optional:
     ``split`` (training), ``origin`` (hot2026), ``gt_source`` (false_color),
     ``frame`` ((512, 256)), ``is_effective`` (True), ``has_groundtruth`` (True),
-    ``write_gt`` (True), ``value_max``/``value_p99``/``effective_bits`` (HSI row).
+    ``write_gt`` (True), ``value_max``/``value_p99``/``effective_bits`` (HSI row),
+    ``n_frames`` (archive frames, default ``len(boxes)``).
     """
 
     def build(videos, name="inventory"):
@@ -106,7 +110,10 @@ def make_inventory(tmp_path):
                     "origin": video.get("origin", "hot2026"),
                     "gt_source": side,
                     "has_groundtruth": video.get("has_groundtruth", True),
+                    "has_init_rect": not video.get("has_groundtruth", True),
                     "n_gt": len(boxes),
+                    "n_frames_hsi": video.get("n_frames", len(boxes)),
+                    "n_frames_false_color": video.get("n_frames", len(boxes)),
                 }
             )
         root.mkdir(parents=True, exist_ok=True)

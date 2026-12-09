@@ -41,10 +41,14 @@ results/cnn_adapter_testing/*
 results/inventory/*
 !results/inventory/summary.json
 !results/inventory/listing.csv
+!results/inventory/sequences.csv
+!results/inventory/gt_csv_report.md
 # EDA (both analyses) and split outputs are small (tables, reports, PNG plots) and are committed.
 !results/eda/
 !results/splits/
 !results/eda_annotations/
+# ...but not copies of the raw challenge annotations made by its split.
+results/eda_annotations/**/annotations.csv
 # Subset plan only; built subsets live on Kaggle / outside the repo.
 results/subset/*
 !results/subset/plan.json

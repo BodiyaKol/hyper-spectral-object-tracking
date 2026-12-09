@@ -7,6 +7,7 @@ Subcommands:
 	          -> inventory.csv + gt/<split>/<sensor_folder>/<sequence>.txt (resumable);
 	          --local-root reads a local copy instead of Drive
 	summary   aggregate -> summary.json, sequences.csv and printed tables
+	gt-csv    compare/restore GT from data/2026training.csv -> gt_csv_report.md
 
 Recommended: download the false-color folders, then `inspect --local-root`;
 inspect HSI remotely only with --per-sensor 2. See docs/data_inventory.md.
@@ -22,6 +23,7 @@ from pathlib import Path
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(PROJECT_ROOT / "src"))
 
+from hsi_tracking.data.gt_csv import RESTORED_FILE, apply_csv_gt, run_gt_csv
 from hsi_tracking.data.inventory import (
 	SENSOR_NAMES,
 	download_plan,
@@ -218,6 +220,11 @@ def main() -> None:
 	summary = commands.add_parser(
 		"summary", help="write summary.json/sequences.csv and print tables"
 	)
+	gt_csv = commands.add_parser(
+		"gt-csv", help="compare/restore GT from the challenge CSV, flag annotation anomalies"
+	)
+	gt_csv.add_argument("--csv", type=Path, default=PROJECT_ROOT / "data" / "2026training.csv")
+	gt_csv.add_argument("--gt-dir", type=Path, help="raw GT root (default: <out-dir>/gt)")
 	summary.add_argument(
 		"--local-root",
 		type=Path,
@@ -273,9 +280,24 @@ def main() -> None:
 				f"Inspected {len(written)} videos ({errors} with errors, "
 				f"{broken} broken links) -> {out_dir}"
 			)
+		elif args.command == "gt-csv":
+			result = run_gt_csv(args.csv, out_dir, args.gt_dir)
+			print(
+				f"CSV videos: {len(result['videos'])}, unmatched: {len(result['unmatched_csv'])}, "
+				f"compared: {len(result['comparisons'])}, restored: {len(result['restored'])}, "
+				f"not restored: {len(result['not_restored'])}, "
+				f"sequences with anomalies: {len(result['anomalies'])}"
+			)
+			for line in result["checks"]:
+				print(line)
+			print(f"Report: {out_dir / 'gt_csv_report.md'}")
 		else:
 			local_root = args.local_root.expanduser().resolve() if args.local_root else None
 			_print_summary(run_summary(out_dir, local_root=local_root))
+			# summary rewrites sequences.csv: re-apply CSV-restored GT and anomaly counts.
+			applied = apply_csv_gt(out_dir)
+			if (out_dir / RESTORED_FILE).is_file():
+				print(f"Re-applied CSV GT for {len(applied['restored'])} sequences")
 			print(f"\nSaved {out_dir / 'summary.json'} and {out_dir / 'sequences.csv'}")
 	except (RcloneError, FileNotFoundError) as exc:
 		sys.exit(f"error: {exc}")

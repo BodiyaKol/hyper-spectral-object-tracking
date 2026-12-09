@@ -159,7 +159,8 @@ def load_videos(
 
 	Rows of ``sequences.csv`` with ``is_effective``, split training/update and
 	``has_groundtruth`` are used. The GT file is the one of the sequence's
-	``gt_source`` side (HSI or false color); a video whose file is missing or
+	``gt_source`` side (HSI, false color, or ``csv`` = restored from
+	2026training.csv into the HSI sensor folder); a video whose file is missing or
 	unreadable is skipped with a warning. ``gt_dir`` defaults to
 	``<inventory_dir>/gt``.
 	"""
@@ -185,7 +186,14 @@ def load_videos(
 		key = (entry["split"], entry["sensor"], name.casefold())
 		side = entry.get("gt_source") or "hsi"
 		label = f"{entry['split']}/{entry['sensor']}/{name}"
-		source = index.get((*key, side))
+		hsi = listed.get((*key, "hsi")) or index.get((*key, "hsi"))
+		false_color = listed.get((*key, "false_color")) or index.get((*key, "false_color"))
+		if side == "csv":
+			# GT restored from 2026training.csv, written to the HSI sensor folder.
+			folder = hsi["sensor_folder"] if hsi else f"HSI-{entry['sensor']}"
+			source = {"split": entry["split"], "sensor_folder": folder, "sequence": name}
+		else:
+			source = index.get((*key, side))
 		if source is None:
 			warn(f"skip {label}: no inventory row for its GT source ({side})")
 			continue
@@ -198,12 +206,7 @@ def load_videos(
 		except ValueError as exc:
 			warn(f"skip {label}: {exc}")
 			continue
-		if side == "hsi":
-			width, height = source.get("cube_width"), source.get("cube_height")
-		else:
-			width, height = source.get("frame_width"), source.get("frame_height")
-		hsi = listed.get((*key, "hsi")) or index.get((*key, "hsi"))
-		false_color = listed.get((*key, "false_color")) or index.get((*key, "false_color"))
+		width, height = _cube_size(side, source, index, key)
 		videos.append(
 			Video(
 				sensor=entry["sensor"],
@@ -221,6 +224,19 @@ def load_videos(
 			)
 		)
 	return videos
+
+
+def _cube_size(side: str, source: dict, index: dict, key: tuple) -> tuple:
+	"""Frame size in box coordinates for a GT source (HSI cube = false-color frame)."""
+	if side == "hsi":
+		return source.get("cube_width"), source.get("cube_height")
+	if side == "false_color":
+		return source.get("frame_width"), source.get("frame_height")
+	false_color = index.get((*key, "false_color"))
+	if false_color and false_color.get("frame_width"):
+		return false_color.get("frame_width"), false_color.get("frame_height")
+	hsi = index.get((*key, "hsi"))
+	return (hsi.get("cube_width"), hsi.get("cube_height")) if hsi else (None, None)
 
 
 def sensors_of(videos: list[Video]) -> list[str]:

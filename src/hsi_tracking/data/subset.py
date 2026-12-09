@@ -34,6 +34,7 @@ import numpy as np
 from PIL import Image
 
 from hsi_tracking.data.dataset import HSI_EXTENSIONS, load_hsi_sequence, read_bbox_file
+from hsi_tracking.data.gt_csv import anomaly_mask
 from hsi_tracking.data.inventory import list_frame_members, load_listing, read_rows_csv
 from hsi_tracking.data.remote_drive import DEFAULT_TAIL_BYTES, RemoteRangeFile
 from hsi_tracking.data.x2cube import SENSORS, mosaic_to_cube
@@ -182,8 +183,12 @@ def window_starts(
 def train_selection(
 	video: SubsetVideo, count: int, window: int, stride: int
 ) -> tuple[list[list[int]], list[int]]:
-	"""Windows and sorted unique frames for ``count`` windows of a train video."""
-	starts = window_starts(video.n_frames, window, stride, count, valid_mask(video.boxes))
+	"""Windows and sorted unique frames for ``count`` windows of a train video.
+
+	Invalid and anomalous frames (see ``gt_csv.anomaly_mask``) never start a window.
+	"""
+	can_start = valid_mask(video.boxes) & ~anomaly_mask(video.boxes)
+	starts = window_starts(video.n_frames, window, stride, count, can_start)
 	windows = [window_frames(start, window, stride, video.n_frames) for start in starts]
 	return windows, sorted({frame for frames in windows for frame in frames})
 
