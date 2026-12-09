@@ -621,6 +621,28 @@ def write_kaggle_metadata(out_dir: Path, sensors: list[str], user: str) -> dict:
 	return metadata
 
 
+def select_entries(plan: dict, sensors=None, videos=None, limit: int | None = None) -> list[dict]:
+	"""Plan entries filtered by sensor, sequence names and a per (sensor, split) limit."""
+	chosen = {sensor.casefold() for sensor in sensors} if sensors else None
+	names = {name.casefold() for name in videos} if videos else None
+	if limit is not None and limit < 1:
+		raise ValueError("limit must be positive")
+	entries = []
+	taken: dict[tuple[str, str], int] = {}
+	for sensor, info in plan["sensors"].items():
+		if chosen is not None and sensor.casefold() not in chosen:
+			continue
+		for entry in info["videos"]:
+			if names is not None and entry["sequence"].casefold() not in names:
+				continue
+			key = (sensor, entry["split"])
+			if limit is not None and taken.get(key, 0) >= limit:
+				continue
+			taken[key] = taken.get(key, 0) + 1
+			entries.append(entry)
+	return entries
+
+
 def run_build(
 	plan: dict,
 	out_dir: str | Path,
@@ -629,15 +651,21 @@ def run_build(
 	workers: int = 8,
 	kaggle_user: str = "<USERNAME>",
 	log=print,
+	videos=None,
+	limit: int | None = None,
 ) -> dict:
-	"""Build every planned video (in parallel, resumable); write manifest and Kaggle metadata."""
+	"""Build planned videos (in parallel, resumable); write manifest and Kaggle metadata.
+
+	``videos`` keeps only these sequence names (case-insensitive); ``limit`` keeps
+	the first N videos of each (sensor, split) in plan order. manifest.csv and
+	dataset-metadata.json cover only the selected videos.
+	"""
 	out_dir = Path(out_dir)
 	out_dir.mkdir(parents=True, exist_ok=True)
-	chosen = {sensor.casefold() for sensor in sensors} if sensors else None
-	selected = [
-		sensor for sensor in plan["sensors"] if chosen is None or sensor.casefold() in chosen
-	]
-	entries = [entry for sensor in selected for entry in plan["sensors"][sensor]["videos"]]
+	entries = select_entries(plan, sensors=sensors, videos=videos, limit=limit)
+	if not entries:
+		raise ValueError("No planned videos match the given --sensors/--videos/--limit")
+	selected = list(dict.fromkeys(entry["sensor"] for entry in entries))
 	results = {"built": 0, "skipped": 0, "errors": []}
 	lock = threading.Lock()
 	with ThreadPoolExecutor(max_workers=max(1, workers)) as executor:

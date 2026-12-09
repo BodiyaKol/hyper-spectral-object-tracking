@@ -81,6 +81,8 @@ def _build(args) -> int:
 			sensors=args.sensors,
 			workers=args.workers,
 			kaggle_user=args.kaggle_user,
+			videos=args.videos,
+			limit=args.limit,
 		)
 	print(
 		f"Built {results['built']}, skipped {results['skipped']} (already complete), "
@@ -129,6 +131,12 @@ def main() -> int:
 	build.add_argument("--plan", type=Path, default=PROJECT_ROOT / "results/subset/plan.json")
 	build.add_argument("--out", type=Path, required=True)
 	build.add_argument("--sensors", type=_csv_list)
+	build.add_argument(
+		"--videos", type=_csv_list, help="only these sequence names (as in plan.json)"
+	)
+	build.add_argument(
+		"--limit", type=int, help="only the first N videos of each (sensor, split), plan order"
+	)
 	build.add_argument("--workers", type=int, default=8)
 	build.add_argument("--backend", choices=("http", "cat"), default="http")
 	build.add_argument("--server-timeout", type=float, default=180.0)

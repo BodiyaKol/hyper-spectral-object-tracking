@@ -16,6 +16,7 @@ from hsi_tracking.data.subset import (
     make_plan,
     run_build,
     run_verify,
+    select_entries,
     train_selection,
     window_starts,
 )
@@ -253,3 +254,22 @@ def test_load_plan_inputs_joins_manifest_gt_and_sizes(make_inventory, tmp_path):
     assert inputs[0].bytes_per_frame == 500 and inputs[0].n_frames == 10
     assert any("b" in warning and "archive size" in warning for warning in warnings)
     assert any("c" in warning and "no HSI archive" in warning for warning in warnings)
+
+
+def test_build_limit_and_videos_select_subset(tmp_path):
+    plan, remote, _ = _built_plan(tmp_path)
+
+    assert [e["sequence"] for e in select_entries(plan, limit=1)] == ["a", "b"]  # 1 per split
+    assert [e["sequence"] for e in select_entries(plan, videos=["B"])] == ["b"]
+
+    out = tmp_path / "subset"
+    results = run_build(plan, out, remote, videos=["a"], log=lambda message: None)
+    assert results["built"] == 1 and [row["sequence"] for row in results["manifest"]] == ["a"]
+    assert not (out / "VIS" / "val" / "b").exists()
+    with (out / "manifest.csv").open() as file:
+        assert [row["sequence"] for row in csv.DictReader(file)] == ["a"]
+
+    extra = dict(plan["sensors"]["VIS"]["videos"][0], sequence="a2")
+    plan["sensors"]["VIS"]["videos"].insert(1, extra)
+    assert [e["sequence"] for e in select_entries(plan, limit=1)] == ["a", "b"]
+    assert [e["sequence"] for e in select_entries(plan, limit=2)] == ["a", "a2", "b"]
