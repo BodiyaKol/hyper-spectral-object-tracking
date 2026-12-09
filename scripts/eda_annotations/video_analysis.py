@@ -9,7 +9,6 @@ import numpy as np
 import pandas as pd
 import seaborn as sns
 
-
 ROOT = Path(__file__).resolve().parents[2]
 DATA = ROOT / "data/2026training.csv"
 OUTPUT = ROOT / "results/eda_annotations/video_analysis"

@@ -1,16 +1,15 @@
-from pathlib import Path
 import argparse
 import json
+from pathlib import Path
 
+import matplotlib
 import numpy as np
 import pandas as pd
-import matplotlib
 
 matplotlib.use("Agg")
 
 import matplotlib.pyplot as plt
 import seaborn as sns
-
 
 ROOT = Path(__file__).resolve().parents[2]
 
@@ -153,8 +152,8 @@ def main():
 
     # Data quality report
     summary = {
-        "total_rows": int(len(df)),
-        "total_sequences": int(len(sequences)),
+        "total_rows": len(df),
+        "total_sequences": len(sequences),
         "unique_sequence_names": int(df["sequence"].nunique()),
         "missing_values": int(
             df[["ID"] + coordinates].isna().sum().sum()
@@ -168,7 +167,7 @@ def main():
         "missing_internal_frames": int(
             sequences["missing_frames"].sum()
         ),
-        "cross_sensor_sequence_names": int(len(overlap)),
+        "cross_sensor_sequence_names": len(overlap),
     }
 
     # Save statistics
