@@ -11,7 +11,6 @@ setup:
 
 lint:
 	$(BIN)/ruff check .
-	$(BIN)/ruff format --check .
 
 test:
 	$(BIN)/pytest

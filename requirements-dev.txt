@@ -1,3 +1,4 @@
 -e .
 pytest>=8.0
-ruff>=0.3
+# Pinned: newer ruff releases enable more default rules and would turn CI red on their own.
+ruff==0.17.1
