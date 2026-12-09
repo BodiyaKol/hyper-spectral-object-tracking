@@ -10,12 +10,13 @@ from pathlib import Path
 
 import cv2
 import numpy as np
-import torch
-from sam2.build_sam import build_sam2_video_predictor
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "src"))
 
+from hsi_tracking.baselines import SAMURAI_CHECKPOINT_DIR as CHECKPOINT_DIR
+from hsi_tracking.baselines import SAMURAI_MODELS as MODELS
+from hsi_tracking.baselines import build_samurai, resolve_torch_device, track_video
 from hsi_tracking.evaluation import (
     calculate_auc,
     calculate_center_distance,
@@ -23,15 +24,6 @@ from hsi_tracking.evaluation import (
     calculate_iou,
 )
 from hsi_tracking.visualization import plot_tracking_metrics
-
-CHECKPOINT_DIR = ROOT / "third_party/SAMURAI/sam2/checkpoints"
-# The SAMURAI paper reports base_plus/large; tiny is only for quick CPU checks.
-MODELS = {
-    "tiny": ("sam2.1_hiera_tiny.pt", "configs/samurai/sam2.1_hiera_t.yaml"),
-    "small": ("sam2.1_hiera_small.pt", "configs/samurai/sam2.1_hiera_s.yaml"),
-    "base_plus": ("sam2.1_hiera_base_plus.pt", "configs/samurai/sam2.1_hiera_b+.yaml"),
-    "large": ("sam2.1_hiera_large.pt", "configs/samurai/sam2.1_hiera_l.yaml"),
-}
 
 
 def load_bbox_file(path):
@@ -71,19 +63,6 @@ def get_frames(data_dir):
         raise ValueError("Frame numbering contains gaps or duplicates.")
 
     return frames
-
-
-def mask_to_bbox(mask):
-    """Convert binary segmentation mask into xywh bounding box."""
-    ys, xs = np.where(mask)
-
-    if len(xs) == 0:
-        return [0.0, 0.0, 0.0, 0.0]
-
-    x1, x2 = int(xs.min()), int(xs.max()) + 1
-    y1, y2 = int(ys.min()), int(ys.max()) + 1
-
-    return [float(x1), float(y1), float(x2 - x1), float(y2 - y1)]
 
 
 def save_video(frames, predictions, output_path, fps=25):
@@ -205,8 +184,7 @@ def main():
     if initial_bbox[2] <= 0 or initial_bbox[3] <= 0:
         raise ValueError("Initial bounding box must have positive size.")
 
-    checkpoint_name, config = MODELS[args.model]
-    checkpoint = CHECKPOINT_DIR / checkpoint_name
+    checkpoint = CHECKPOINT_DIR / MODELS[args.model][0]
     if not checkpoint.is_file():
         raise FileNotFoundError(f"Missing checkpoint: {checkpoint}")
 
@@ -215,57 +193,22 @@ def main():
     output_dir.mkdir(parents=True, exist_ok=True)
 
     # MPS is never chosen: upstream CUDA-specific operations may not work there.
-    if args.device == "auto":
-        device = "cuda" if torch.cuda.is_available() else "cpu"
-    else:
-        device = args.device
-        if device == "cuda" and not torch.cuda.is_available():
-            parser.error("CUDA was requested, but no CUDA device is available")
+    try:
+        device = resolve_torch_device(args.device)
+    except RuntimeError as exc:
+        parser.error(str(exc))
     print(f"Loading SAMURAI {args.model} on {device}...")
-
-    predictor = build_sam2_video_predictor(config, str(checkpoint), device=device)
-
-    if not predictor.samurai_mode:
-        raise RuntimeError("SAMURAI mode is not enabled.")
-
-    x, y, w, h = initial_bbox
-    xyxy_box = [x, y, x + w, y + h]
-
-    predictions = [None] * len(frames)
+    predictor = build_samurai(args.model, device)
 
     start = time.perf_counter()
-
-    with torch.inference_mode():
-        state = predictor.init_state(
-            video_path=str(data_dir),
-            offload_video_to_cpu=True,
-            offload_state_to_cpu=True,
-            async_loading_frames=False,
-        )
-
-        predictor.add_new_points_or_box(
-            inference_state=state,
-            frame_idx=0,
-            obj_id=0,
-            box=np.array(xyxy_box, dtype=np.float32),
-        )
-
-        # First frame is initialized from the supplied bounding box.
-        predictions[0] = list(initial_bbox)
-
-        for frame_idx, object_ids, masks in predictor.propagate_in_video(state):
-            if frame_idx == 0:
-                continue
-
-            if len(object_ids) != 1 or len(masks) != 1:
-                raise RuntimeError("Expected one tracked object.")
-
-            mask = masks[0, 0].detach().cpu().numpy() > 0
-            predictions[frame_idx] = mask_to_bbox(mask)
-
-            if (frame_idx + 1) % 25 == 0:
-                print(f"Processed {frame_idx + 1}/{len(frames)} frames")
-
+    # Shared core (hsi_tracking.baselines.track_video): an empty mask repeats the
+    # previous box instead of writing 0 0 0 0.
+    predictions = track_video(
+        data_dir,
+        initial_bbox,
+        predictor=predictor,
+        progress=lambda done, total: print(f"Processed {done}/{total} frames"),
+    )
     elapsed = time.perf_counter() - start
 
     if any(box is None for box in predictions):

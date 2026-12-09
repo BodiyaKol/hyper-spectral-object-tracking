@@ -127,17 +127,22 @@ class RcloneRemote:
 		shown = " ".join(command)
 		raise RcloneError(f"{shown} failed after {self.retries} attempts: {last_error}")
 
-	def list_recursive(self) -> list[dict]:
-		"""Return every file under the root folder: ``Path``, ``Size``, ``ModTime``."""
-		command = self._command("lsjson", "-R", "--files-only", self._target())
+	def list_recursive(self, folder: str = "") -> list[dict]:
+		"""Return every file under the root folder (or one subfolder): ``Path``, ``Size``, ``ModTime``.
+
+		Paths are always relative to the root folder, e.g. ``validation/HSI-NIR/bee2/0001.png``.
+		"""
+		folder = folder.strip("/")
+		command = self._command("lsjson", "-R", "--files-only", self._target(folder))
 		output = self._run(command, self.list_timeout)
 		try:
 			entries = json.loads(output.decode("utf-8"))
 		except ValueError as exc:
 			raise RcloneError(f"rclone lsjson returned invalid JSON: {exc}") from exc
+		prefix = f"{folder}/" if folder else ""
 		return [
 			{
-				"Path": entry["Path"],
+				"Path": prefix + entry["Path"],
 				"Size": int(entry.get("Size", -1)),
 				"ModTime": entry.get("ModTime"),
 			}
