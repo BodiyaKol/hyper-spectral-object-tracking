@@ -420,25 +420,33 @@ def _find_bbox_member(names: list[str], prefix: str, file_name: str) -> str | No
 	return min(matches, key=len) if matches else None
 
 
+def list_frame_members(names: list[str]) -> tuple[str, list[str]]:
+	"""Frame folder inside a zip/folder and its frames, sorted like the dataset loader.
+
+	The frame folder is the one holding the most frame images (``""`` = root);
+	``__MACOSX`` and ``._*`` entries are ignored. Returns ``("", [])`` without frames.
+	"""
+	frames_by_folder: dict[str, list[str]] = defaultdict(list)
+	for name in names:
+		if _is_frame(name) and not _is_junk(name):
+			folder = str(PurePosixPath(name).parent)
+			frames_by_folder["" if folder == "." else f"{folder}/"].append(name)
+	if not frames_by_folder:
+		return "", []
+	prefix = max(frames_by_folder, key=lambda key: (len(frames_by_folder[key]), -len(key)))
+	frames = sorted(
+		frames_by_folder[prefix], key=lambda name: _frame_sort_key(PurePosixPath(name))
+	)
+	return prefix, frames
+
+
 def _inspect_members(names: list[str], open_member: Callable, sample_values: bool) -> dict:
 	"""Inspect a video given its member names and a ``name -> binary file`` opener."""
 	result = _empty_inspection()
 	errors = []
 	names = [name for name in names if not _is_junk(name)]
-	frames_by_folder: dict[str, list[str]] = defaultdict(list)
-	for name in names:
-		if _is_frame(name):
-			folder = str(PurePosixPath(name).parent)
-			frames_by_folder["" if folder == "." else f"{folder}/"].append(name)
-
-	prefix = ""
-	frames: list[str] = []
-	if frames_by_folder:
-		prefix = max(frames_by_folder, key=lambda key: (len(frames_by_folder[key]), -len(key)))
-		frames = sorted(
-			frames_by_folder[prefix], key=lambda name: _frame_sort_key(PurePosixPath(name))
-		)
-	else:
+	prefix, frames = list_frame_members(names)
+	if not frames:
 		errors.append("no frames")
 	result["inner_prefix"] = prefix
 	result["n_frames"] = len(frames)

@@ -44,6 +44,10 @@ results/inventory/*
 # EDA and split outputs are small (tables, reports, PNG plots) and are committed.
 !results/eda/
 !results/splits/
+# Subset plan only; built subsets live on Kaggle / outside the repo.
+results/subset/*
+!results/subset/plan.json
+!results/subset/plan_report.md
 
 # Byte-compiled / optimized / DLL files
 __pycache__/

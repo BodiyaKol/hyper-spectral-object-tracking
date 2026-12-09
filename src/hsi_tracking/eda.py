@@ -24,7 +24,7 @@ import numpy as np
 import pandas as pd
 
 from hsi_tracking.data.dataset import parse_bbox_text
-from hsi_tracking.data.inventory import latest_by_path, read_rows_csv
+from hsi_tracking.data.inventory import latest_by_path, load_listing, read_rows_csv
 from hsi_tracking.data.x2cube import SENSORS
 
 USED_SPLITS = ("training", "update")
@@ -126,14 +126,28 @@ def gt_file_path(gt_root: str | Path, row: dict) -> Path:
 	return Path(gt_root) / safe[0] / safe[1] / f"{row['sequence']}.txt"
 
 
-def _inventory_index(inventory_dir: Path) -> dict[tuple, dict]:
+def _index_rows(rows) -> dict[tuple, dict]:
 	index = {}
-	for row in latest_by_path(read_rows_csv(inventory_dir / "inventory.csv")).values():
+	for row in rows:
 		if not row.get("sequence") or not row.get("sensor"):
 			continue
 		side = "false_color" if row.get("is_false_color") else "hsi"
 		index[(row["split"], row["sensor"], str(row["sequence"]).casefold(), side)] = row
 	return index
+
+
+def _inventory_index(inventory_dir: Path) -> dict[tuple, dict]:
+	"""Inspected rows of inventory.csv (frame sizes) by (split, sensor, name, side)."""
+	return _index_rows(latest_by_path(read_rows_csv(inventory_dir / "inventory.csv")).values())
+
+
+def _listing_index(inventory_dir: Path) -> dict[tuple, dict]:
+	"""Every listed video (inspected or not) by (split, sensor, name, side); {} without listing."""
+	try:
+		rows = load_listing(inventory_dir)
+	except FileNotFoundError:
+		return {}
+	return _index_rows(row for row in rows if row.get("kind") in ("zip", "folder"))
 
 
 def load_videos(
@@ -155,6 +169,9 @@ def load_videos(
 	if not sequences:
 		raise FileNotFoundError(f"No sequences in {inventory_dir / 'sequences.csv'}")
 	index = _inventory_index(inventory_dir)
+	# Remote paths come from the full Drive listing: inventory.csv only has the
+	# videos that were inspected (most HSI archives never were).
+	listed = _listing_index(inventory_dir)
 
 	videos = []
 	for entry in sequences:
@@ -185,7 +202,8 @@ def load_videos(
 			width, height = source.get("cube_width"), source.get("cube_height")
 		else:
 			width, height = source.get("frame_width"), source.get("frame_height")
-		hsi, false_color = index.get((*key, "hsi")), index.get((*key, "false_color"))
+		hsi = listed.get((*key, "hsi")) or index.get((*key, "hsi"))
+		false_color = listed.get((*key, "false_color")) or index.get((*key, "false_color"))
 		videos.append(
 			Video(
 				sensor=entry["sensor"],
