@@ -705,12 +705,15 @@ def run_build(
 	videos=None,
 	limit: int | None = None,
 	frame_workers: int = 4,
+	retry_failed: int = 2,
 ) -> dict:
 	"""Build planned videos (in parallel, resumable); write manifest and Kaggle metadata.
 
 	``videos`` keeps only these sequence names (case-insensitive); ``limit`` keeps
 	the first N videos of each (sensor, split) in plan order. manifest.csv and
-	dataset-metadata.json cover only the selected videos.
+	dataset-metadata.json cover only the selected videos. Videos that fail
+	(e.g. a dropped connection) are retried in up to ``retry_failed`` extra passes;
+	``errors`` lists only those still failing at the end.
 	"""
 	out_dir = Path(out_dir)
 	out_dir.mkdir(parents=True, exist_ok=True)
@@ -720,26 +723,36 @@ def run_build(
 	selected = list(dict.fromkeys(entry["sensor"] for entry in entries))
 	results = {"built": 0, "skipped": 0, "errors": []}
 	lock = threading.Lock()
-	with ThreadPoolExecutor(max_workers=max(1, workers)) as executor:
-		futures = {
-			executor.submit(build_video, remote, entry, out_dir, frame_workers): entry
-			for entry in entries
-		}
-		for future in as_completed(futures):
-			entry = futures[future]
-			label = f"{entry['sensor']}/{entry['split']}/{entry['sequence']}"
-			try:
-				outcome = future.result()
-			except Exception as exc:  # noqa: BLE001 - reported per video, the run continues
+	pending = list(entries)
+	for attempt in range(1 + max(0, retry_failed)):
+		if attempt:
+			log(f"Retrying {len(pending)} failed videos (pass {attempt + 1})")
+		failed, errors = [], []
+		with ThreadPoolExecutor(max_workers=max(1, workers)) as executor:
+			futures = {
+				executor.submit(build_video, remote, entry, out_dir, frame_workers): entry
+				for entry in pending
+			}
+			for future in as_completed(futures):
+				entry = futures[future]
+				label = f"{entry['sensor']}/{entry['split']}/{entry['sequence']}"
+				try:
+					outcome = future.result()
+				except Exception as exc:  # noqa: BLE001 - reported per video, the run continues
+					with lock:
+						failed.append(entry)
+						errors.append(f"{label}: {type(exc).__name__}: {exc}")
+					log(f"ERROR {label}: {exc}")
+					continue
 				with lock:
-					results["errors"].append(f"{label}: {type(exc).__name__}: {exc}")
-				log(f"ERROR {label}: {exc}")
-				continue
-			with lock:
-				results[outcome["status"]] += 1
-			if outcome["status"] == "built":
-				calls = outcome["rclone_calls"]
-				log(f"{label}: {len(entry['frames'])} frames, {calls} rclone calls")
+					results[outcome["status"]] += 1
+				if outcome["status"] == "built":
+					calls = outcome["rclone_calls"]
+					log(f"{label}: {len(entry['frames'])} frames, {calls} rclone calls")
+		pending = failed
+		results["errors"] = errors
+		if not pending:
+			break
 	results["manifest"] = write_manifest(entries, out_dir)
 	results["kaggle_metadata"] = write_kaggle_metadata(out_dir, selected, kaggle_user)
 	return results

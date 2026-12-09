@@ -228,6 +228,8 @@ class RcloneHttpRemote(RcloneRemote):
 		startup_timeout: float = 180.0,
 		**kwargs,
 	) -> None:
+		# Many small reads over a long build: allow more attempts than single commands.
+		kwargs.setdefault("retries", 6)
 		super().__init__(*args, **kwargs)
 		self.base_url = base_url.rstrip("/") if base_url else None
 		self.port = port
@@ -341,33 +343,48 @@ class RcloneHttpRemote(RcloneRemote):
 		headers = {"Range": f"bytes={offset}-{offset + count - 1}"}
 		last_error = ""
 		for attempt in range(self.retries):
+			# Reading the body is inside the try: Drive sometimes drops the connection
+			# mid-transfer (IncompleteRead / ChunkedEncodingError); that is retried too.
 			try:
-				response = self._session().get(
+				with self._session().get(
 					self.url(path), headers=headers, timeout=self.timeout, stream=True
-				)
-			except requests.RequestException as exc:
-				last_error = str(exc)
-			else:
-				with response:
+				) as response:
 					status = response.status_code
 					if status == 206:
-						return response.content
-					if status == 416:
+						data = response.content
+						expected = _expected_length(response, offset, count)
+						if len(data) == expected:
+							return data
+						last_error = f"short body: {len(data)} of {expected} bytes"
+					elif status == 416:
 						return b""
-					if status == 200:
+					elif status == 200:
 						# Only accept a full-body answer if it is no larger than asked;
 						# never stream a whole multi-GB archive by accident.
 						length = int(response.headers.get("Content-Length", -1))
 						if 0 <= length <= count:
 							return response.content[:count]
 						raise RcloneError(f"{path}: server ignored the Range header")
-					text = response.text[:300]
-					if status == 404 or any(marker in text.lower() for marker in _MISSING_MARKERS):
-						raise RemoteNotFoundError(f"{path}: HTTP {status} {text}")
-					last_error = f"HTTP {status}: {text}"
+					else:
+						text = response.text[:300]
+						lowered = text.lower()
+						if status == 404 or any(marker in lowered for marker in _MISSING_MARKERS):
+							raise RemoteNotFoundError(f"{path}: HTTP {status} {text}")
+						last_error = f"HTTP {status}: {text}"
+			except requests.RequestException as exc:
+				last_error = f"{type(exc).__name__}: {exc}"
 			if attempt + 1 < self.retries:
 				self._sleep(self.backoff * 2**attempt)
 		raise RcloneError(f"GET {path} failed after {self.retries} attempts: {last_error}")
+
+
+def _expected_length(response, offset: int, count: int) -> int:
+	"""Bytes a 206 answer must carry: ``count``, or less at the end of the file."""
+	content_range = response.headers.get("Content-Range", "")
+	total = content_range.rpartition("/")[2]
+	if total.isdigit():
+		return max(0, min(count, int(total) - offset))
+	return count
 
 
 class RemoteRangeFile(io.RawIOBase):

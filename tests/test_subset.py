@@ -328,3 +328,80 @@ def test_build_uses_one_request_per_frame_plus_directory(tmp_path):
     assert results["built"] == 1
     # 1 request for the zip directory (archive tail) + 1 per chosen frame.
     assert len(counting.calls) == 1 + 6
+
+
+class FlakyRemote(FakeRemote):
+    """Fails the first ``failures`` reads of one path, like a dropped connection."""
+
+    def __init__(self, files, path, failures):
+        super().__init__(files)
+        self.path, self.failures = path, failures
+
+    def read_range(self, path, offset, count):
+        if path == self.path and self.failures > 0:
+            self.failures -= 1
+            raise OSError("Connection broken: IncompleteRead")
+        return super().read_range(path, offset, count)
+
+
+def test_build_retries_failed_videos_in_another_pass(tmp_path):
+    plan, remote, _ = _built_plan(tmp_path)
+    flaky = FlakyRemote(remote.files, "training/HSI-VIS/a.zip", failures=1)
+    messages = []
+
+    results = run_build(plan, tmp_path / "subset", flaky, log=messages.append)
+
+    assert (results["built"], results["errors"]) == (2, [])
+    assert any("Retrying 1 failed videos" in message for message in messages)
+
+    always = FlakyRemote(remote.files, "training/HSI-VIS/a.zip", failures=10**6)
+    results = run_build(plan, tmp_path / "other", always, retry_failed=1, log=lambda m: None)
+    assert len(results["errors"]) == 1 and results["built"] == 1
+
+
+def _flaky_http_server(root, truncate_first):
+    """HTTP server with Range support whose first answer is cut short (dropped connection)."""
+    import threading
+    from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+    from urllib.parse import unquote
+
+    state = {"left": truncate_first}
+
+    class Handler(BaseHTTPRequestHandler):
+        def log_message(self, *args):
+            pass
+
+        def do_GET(self):
+            data = (root / unquote(self.path.lstrip("/"))).read_bytes()
+            start, end = self.headers["Range"].removeprefix("bytes=").split("-")
+            start, end = int(start), min(int(end), len(data) - 1)
+            body = data[start : end + 1]
+            self.send_response(206)
+            self.send_header("Content-Range", f"bytes {start}-{end}/{len(data)}")
+            self.send_header("Content-Length", str(len(body)))
+            self.end_headers()
+            if state["left"] > 0:
+                state["left"] -= 1
+                self.wfile.write(body[: len(body) // 2])  # then the connection closes
+                self.close_connection = True
+                return
+            self.wfile.write(body)
+
+    server = ThreadingHTTPServer(("127.0.0.1", 0), Handler)
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+    return server
+
+
+def test_http_remote_retries_a_body_cut_mid_transfer(tmp_path):
+    pytest.importorskip("requests")
+    from hsi_tracking.data.remote_drive import RcloneHttpRemote
+
+    (tmp_path / "f.bin").write_bytes(bytes(range(256)) * 100)
+    server = _flaky_http_server(tmp_path, truncate_first=2)
+    try:
+        remote = RcloneHttpRemote(
+            base_url=f"http://127.0.0.1:{server.server_port}", sleep=lambda seconds: None
+        )
+        assert remote.read_range("f.bin", 100, 5000) == (bytes(range(256)) * 100)[100:5100]
+    finally:
+        server.shutdown()
