@@ -23,6 +23,8 @@ Save it to:
 
 Configuration: `configs/samurai/sam2.1_hiera_t.yaml`
 
+Tiny is the default and is meant for quick CPU checks. For the reported baseline use the larger model, as in the SAMURAI paper. Download `sam2.1_hiera_base_plus.pt` (or `sam2.1_hiera_large.pt`) from the same URL folder into the same checkpoints folder, then run with `--model base_plus --device cuda`. `--device auto` (default) picks CUDA when available, otherwise CPU. Non-tiny runs are saved to `results/runs/<sequence>_<mode>/samurai_<model>/`.
+
 ## Run test sequence
 
 ```bash

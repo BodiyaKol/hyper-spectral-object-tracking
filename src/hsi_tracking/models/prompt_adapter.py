@@ -39,6 +39,7 @@ class CNNPromptAdapter(nn.Module):
         hidden_channels: int = 48,
         norm_groups: int = 8,
         spatial_blocks: int = 2,
+        zero_init_heads: bool = True,
     ) -> None:
         super().__init__()
         if hidden_channels % norm_groups:
@@ -64,6 +65,14 @@ class CNNPromptAdapter(nn.Module):
         self.prompt_heads = nn.ModuleList(
             nn.Conv2d(hidden_channels, embed_dim, kernel_size=1) for _ in range(num_layers)
         )
+        if zero_init_heads:
+            # Zero prompts at start: the model begins as plain frozen ViPT on
+            # pseudo-RGB, so an untrained adapter cannot corrupt ViPT tokens.
+            # Head weights get gradients on the first step; the stem and
+            # spatial blocks start learning once the heads are non-zero.
+            for head in self.prompt_heads:
+                nn.init.zeros_(head.weight)
+                nn.init.zeros_(head.bias)
 
     def forward(
         self,

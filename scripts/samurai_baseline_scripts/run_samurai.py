@@ -24,8 +24,14 @@ from hsi_tracking.evaluation import (
 )
 from hsi_tracking.visualization import plot_tracking_metrics
 
-CHECKPOINT = ROOT / "third_party/SAMURAI/sam2/checkpoints/sam2.1_hiera_tiny.pt"
-CONFIG = "configs/samurai/sam2.1_hiera_t.yaml"
+CHECKPOINT_DIR = ROOT / "third_party/SAMURAI/sam2/checkpoints"
+# The SAMURAI paper reports base_plus/large; tiny is only for quick CPU checks.
+MODELS = {
+    "tiny": ("sam2.1_hiera_tiny.pt", "configs/samurai/sam2.1_hiera_t.yaml"),
+    "small": ("sam2.1_hiera_small.pt", "configs/samurai/sam2.1_hiera_s.yaml"),
+    "base_plus": ("sam2.1_hiera_base_plus.pt", "configs/samurai/sam2.1_hiera_b+.yaml"),
+    "large": ("sam2.1_hiera_large.pt", "configs/samurai/sam2.1_hiera_l.yaml"),
+}
 
 
 def load_bbox_file(path):
@@ -128,7 +134,7 @@ def save_predictions(frames, predictions, output_path):
             writer.writerow([frame.name, *box, ""])
 
 
-def evaluate(gt_boxes, predictions, elapsed, output_dir):
+def evaluate(gt_boxes, predictions, elapsed, output_dir, model_name="SAMURAI Tiny", extra=None):
     """Calculate metrics using the shared evaluation implementation."""
     ious = [calculate_iou(gt, pred) for gt, pred in zip(gt_boxes, predictions)]
     distances = [calculate_center_distance(gt, pred) for gt, pred in zip(gt_boxes, predictions)]
@@ -140,6 +146,7 @@ def evaluate(gt_boxes, predictions, elapsed, output_dir):
         "mean_center_error": float(np.mean(distances)),
         "FPS": len(predictions) / elapsed,
         "total_frames": len(predictions),
+        **(extra or {}),
     }
 
     (output_dir / "metrics.json").write_text(
@@ -150,7 +157,7 @@ def evaluate(gt_boxes, predictions, elapsed, output_dir):
     plot_tracking_metrics(
         ground_truth_boxes=gt_boxes,
         predicted_boxes=predictions,
-        model_name="SAMURAI Tiny",
+        model_name=model_name,
         output_dir=output_dir,
     )
 
@@ -164,6 +171,18 @@ def main():
     mode = parser.add_mutually_exclusive_group(required=True)
     mode.add_argument("--validation-data", action="store_true")
     mode.add_argument("--test-data", action="store_true")
+    parser.add_argument(
+        "--model",
+        choices=sorted(MODELS),
+        default="tiny",
+        help="SAM 2.1 backbone size; use base_plus or large for the reported baseline",
+    )
+    parser.add_argument(
+        "--device",
+        choices=("auto", "cpu", "cuda"),
+        default="auto",
+        help="auto picks CUDA when available, otherwise CPU (MPS is not used)",
+    )
 
     args = parser.parse_args()
     data_dir = args.data.resolve()
@@ -186,17 +205,25 @@ def main():
     if initial_bbox[2] <= 0 or initial_bbox[3] <= 0:
         raise ValueError("Initial bounding box must have positive size.")
 
-    if not CHECKPOINT.is_file():
-        raise FileNotFoundError(f"Missing checkpoint: {CHECKPOINT}")
+    checkpoint_name, config = MODELS[args.model]
+    checkpoint = CHECKPOINT_DIR / checkpoint_name
+    if not checkpoint.is_file():
+        raise FileNotFoundError(f"Missing checkpoint: {checkpoint}")
 
-    output_dir = ROOT / "results" / "runs" / f"{data_dir.name}_{run_mode}" / "samurai"
+    run_name = "samurai" if args.model == "tiny" else f"samurai_{args.model}"
+    output_dir = ROOT / "results" / "runs" / f"{data_dir.name}_{run_mode}" / run_name
     output_dir.mkdir(parents=True, exist_ok=True)
 
-    # Start with CPU because upstream CUDA operations may not work on MPS.
-    device = "cpu"
-    print(f"Loading SAMURAI on {device}...")
+    # MPS is never chosen: upstream CUDA-specific operations may not work there.
+    if args.device == "auto":
+        device = "cuda" if torch.cuda.is_available() else "cpu"
+    else:
+        device = args.device
+        if device == "cuda" and not torch.cuda.is_available():
+            parser.error("CUDA was requested, but no CUDA device is available")
+    print(f"Loading SAMURAI {args.model} on {device}...")
 
-    predictor = build_sam2_video_predictor(CONFIG, str(CHECKPOINT), device=device)
+    predictor = build_sam2_video_predictor(config, str(checkpoint), device=device)
 
     if not predictor.samurai_mode:
         raise RuntimeError("SAMURAI mode is not enabled.")
@@ -250,7 +277,14 @@ def main():
     print(f"Saved outputs to: {output_dir}")
 
     if args.test_data:
-        metrics = evaluate(gt_boxes, predictions, elapsed, output_dir)
+        metrics = evaluate(
+            gt_boxes,
+            predictions,
+            elapsed,
+            output_dir,
+            model_name=f"SAMURAI {args.model}",
+            extra={"model": args.model, "device": device},
+        )
         print(json.dumps(metrics, indent=2))
     else:
         print("Validation mode: no GT metrics calculated.")

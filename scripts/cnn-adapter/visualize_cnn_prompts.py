@@ -120,7 +120,8 @@ def main():
 
     torch.set_num_threads(max(1, args.threads))
     projector = SpectralProjector().eval()
-    adapter = CNNPromptAdapter(embed_dim=768, num_layers=12).eval()
+    # Random heads on purpose: zero-initialized (training default) prompts are all zero.
+    adapter = CNNPromptAdapter(embed_dim=768, num_layers=12, zero_init_heads=False).eval()
     selected_bands = projector.projection_bands[spec.name]
     lower, upper = display_limits(projector, sequence, spec.name)
 

@@ -23,3 +23,24 @@ def test_prompt_adapter_rejects_wrong_sensor_channel_count():
 
     with pytest.raises(ValueError, match="expects 25 channels"):
         adapter(torch.rand(1, 16, 8, 8), "NIR", output_size=(2, 2))
+
+
+def test_prompt_heads_start_at_zero_but_still_receive_gradients():
+    adapter = CNNPromptAdapter(embed_dim=32, num_layers=3, hidden_channels=16, norm_groups=4)
+    cube = torch.rand(1, 16, 16, 16)
+
+    prompts = adapter(cube, "VIS", output_size=(2, 2))
+
+    assert all(torch.count_nonzero(prompt) == 0 for prompt in prompts)
+    sum(prompt.pow(2).sum() + prompt.sum() for prompt in prompts).backward()
+    assert all(head.weight.grad.abs().sum() > 0 for head in adapter.prompt_heads)
+
+
+def test_prompt_heads_can_keep_random_init_for_visualization():
+    adapter = CNNPromptAdapter(
+        embed_dim=32, num_layers=2, hidden_channels=16, norm_groups=4, zero_init_heads=False
+    )
+
+    prompts = adapter(torch.rand(1, 16, 16, 16), "VIS", output_size=(2, 2))
+
+    assert all(torch.count_nonzero(prompt) > 0 for prompt in prompts)

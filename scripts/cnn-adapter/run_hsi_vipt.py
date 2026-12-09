@@ -22,12 +22,12 @@ from hsi_tracking.evaluation import (
     calculate_iou,
 )
 from hsi_tracking.models.spectral_projector import get_sensor_spec
-from hsi_tracking.training import DEFAULT_ADAPTER_DIR
 from hsi_tracking.models.tracker import (
     HSISequenceTracker,
     build_hsi_adapted_vipt,
     resolve_device,
 )
+from hsi_tracking.training import resolve_input_scale
 from hsi_tracking.visualization import plot_tracking_metrics
 
 
@@ -63,26 +63,28 @@ def main():
     parser.add_argument(
         "--allow-untrained",
         action="store_true",
-        help="run only a shape/smoke test without trained adapters",
+        help="run without adapter weights: zero-initialized prompts, so this is plain "
+        "frozen ViPT on the initial pseudo-RGB projection (no-adapter baseline)",
     )
     parser.add_argument(
         "--false-color", type=Path, help="paired false-color frame folder for video visualization"
     )
     parser.add_argument("--output-dir", type=Path)
-    parser.add_argument("--input-scale", type=float, default=255.0)
+    parser.add_argument(
+        "--input-scale",
+        default="auto",
+        help="divisor for raw HSI values or 'auto' (estimated from this sequence); "
+        "a trained adapter checkpoint always uses its own saved scale",
+    )
     parser.add_argument("--fps", type=float, default=25.0)
     parser.add_argument("--threads", type=int, default=2)
     parser.add_argument("--device", default="auto", choices=("auto", "cpu", "cuda"))
     args = parser.parse_args()
 
-    default_checkpoint = DEFAULT_ADAPTER_DIR / "adapter_latest.pth"
     if not args.adapter_checkpoint and not args.allow_untrained:
-        if not default_checkpoint.is_file():
-            parser.error(
-                f"Pass --adapter-checkpoint, put weights in {default_checkpoint}, "
-                "or use --allow-untrained for a smoke test"
-            )
-        args.adapter_checkpoint = default_checkpoint
+        parser.error(
+            "Pass --adapter-checkpoint from training, or --allow-untrained for a smoke test"
+        )
     sequence = load_hsi_sequence(args.data, args.sensor, false_color_dir=args.false_color)
     if not len(sequence):
         parser.error(f"No HSI frames found in {args.data}")
@@ -105,12 +107,17 @@ def main():
         args.sensor,
         args.base_checkpoint,
         device=device,
-        input_scale=args.input_scale,
+        input_scale=1.0,
     )
     if args.adapter_checkpoint:
         model.load_adapters(args.adapter_checkpoint)
     else:
-        print("WARNING: running untrained projector/adapter; this is only a smoke test")
+        model.input_scale = resolve_input_scale(args.input_scale, [sequence])
+        print(
+            "No adapter checkpoint: zero prompts + initial band projection "
+            "(no-adapter baseline, not a trained model)"
+        )
+    print(f"Input scale: {model.input_scale:.1f}")
     tracker = HSISequenceTracker(model, cfg, device=device)
 
     output_dir = args.output_dir or (
@@ -120,7 +127,7 @@ def main():
     output_dir.mkdir(parents=True, exist_ok=True)
     first = sequence[0]
     height, width = first.hsi.shape[:2]
-    lower, upper = _display_limits(sequence, args.sensor, device, args.input_scale)
+    lower, upper = _display_limits(sequence, args.sensor, device, model.input_scale)
     video_path = output_dir / "tracking.mp4"
     writer = cv2.VideoWriter(
         str(video_path), cv2.VideoWriter_fourcc(*"mp4v"), args.fps, (width, height)
@@ -150,7 +157,7 @@ def main():
                 spec = get_sensor_spec(args.sensor)
                 bands = [0, spec.expected_bands // 2, spec.expected_bands - 1]
                 display = np.clip(
-                    (sample.hsi[..., bands] / args.input_scale - lower) / (upper - lower), 0, 1
+                    (sample.hsi[..., bands] / model.input_scale - lower) / (upper - lower), 0, 1
                 )
                 frame = np.asarray(display * 255, dtype=np.uint8)
             frame = np.ascontiguousarray(frame)
@@ -193,6 +200,7 @@ def main():
         "device": str(device),
         "adapter_checkpoint": str(args.adapter_checkpoint) if args.adapter_checkpoint else None,
         "trained_adapters": args.adapter_checkpoint is not None,
+        "input_scale": model.input_scale,
         "fps": (len(sequence) - 1) / tracking_seconds if tracking_seconds > 0 else None,
     }
     if ground_truth is not None:
