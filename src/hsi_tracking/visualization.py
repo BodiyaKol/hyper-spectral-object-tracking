@@ -4,15 +4,14 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from PIL import Image, ImageDraw
-
 import matplotlib.pyplot as plt
+from PIL import Image, ImageDraw
 
 from hsi_tracking.evaluation import (
     calculate_auc,
     calculate_dp20,
-    calculate_success_curve,
     calculate_precision_curve,
+    calculate_success_curve,
 )
 
 

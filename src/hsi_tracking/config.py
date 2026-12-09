@@ -11,5 +11,5 @@ def load_config(path: str | Path) -> dict[str, Any]:
     with Path(path).open(encoding="utf-8") as config_file:
         config = yaml.safe_load(config_file)
     if not isinstance(config, dict):
-        raise ValueError("Configuration root must be a YAML mapping")
+        raise TypeError("Configuration root must be a YAML mapping")
     return config

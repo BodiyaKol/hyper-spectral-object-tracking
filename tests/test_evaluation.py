@@ -1,10 +1,10 @@
 import pytest
 
 from hsi_tracking.evaluation import (
-    calculate_iou,
+    calculate_auc,
     calculate_center_distance,
     calculate_dp20,
-    calculate_auc,
+    calculate_iou,
     calculate_precision_curve,
 )
 
@@ -81,7 +81,7 @@ def test_precision_curve():
         [30, 0, 20, 20],
     ]
 
-    thresholds, precision = calculate_precision_curve(gt, pred)
+    _thresholds, precision = calculate_precision_curve(gt, pred)
 
     assert precision[20] == pytest.approx(2 / 3)
     assert precision[30] == pytest.approx(1.0)

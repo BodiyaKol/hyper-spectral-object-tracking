@@ -16,7 +16,6 @@ from hsi_tracking.data.x2cube import (
 )
 
 
-
 def test_load_tracking_sequence_sorts_frames_and_preprocesses_rgb(tmp_path) -> None:
     video_dir = tmp_path / "automobile4"
     video_dir.mkdir()
@@ -58,9 +57,9 @@ def test_load_tracking_sequence_rejects_missing_annotations(tmp_path) -> None:
 
 
 
-def official_x2cube(img, B=[4, 4], skip=[4, 4], bandNumber=16):
+def official_x2cube(img, B=[4, 4], skip=[4, 4], bandNumber=16):  # noqa: B006 - verbatim copy
     """Verbatim copy of X2Cube from the organizers' HyperTools.py (used as a reference)."""
-    M, N = img.shape  # noqa: N806
+    M, N = img.shape
     col_extent = N - B[1] + 1
     row_extent = M - B[0] + 1
     start_idx = np.arange(B[0])[:, None] * N + np.arange(B[1])
@@ -69,7 +68,7 @@ def official_x2cube(img, B=[4, 4], skip=[4, 4], bandNumber=16):
     offset_idx = np.arange(row_extent)[:, None] * N + np.arange(col_extent)
     out = np.take(img, start_idx.ravel()[:, None] + offset_idx[::skip[0], ::skip[1]].ravel())
     out = np.transpose(out)
-    DataCube = out.reshape(M // 4, N // 4, bandNumber)  # noqa: N806
+    DataCube = out.reshape(M // 4, N // 4, bandNumber)
     return DataCube
 
 
@@ -78,7 +77,7 @@ def official_x2cube_any_block(img, block):
 
     The original only works for 4 x 4 mosaics (VIS, RedNIR); NIR uses 5 x 5 blocks.
     """
-    M, N = img.shape  # noqa: N806
+    M, N = img.shape
     start_idx = np.arange(block)[:, None] * N + np.arange(block)
     offset_idx = np.arange(M - block + 1)[:, None] * N + np.arange(N - block + 1)
     out = np.take(img, start_idx.ravel()[:, None] + offset_idx[::block, ::block].ravel())
