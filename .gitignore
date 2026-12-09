@@ -41,9 +41,10 @@ results/cnn_adapter_testing/*
 results/inventory/*
 !results/inventory/summary.json
 !results/inventory/listing.csv
-# EDA and split outputs are small (tables, reports, PNG plots) and are committed.
+# EDA (both analyses) and split outputs are small (tables, reports, PNG plots) and are committed.
 !results/eda/
 !results/splits/
+!results/eda_annotations/
 # Subset plan only; built subsets live on Kaggle / outside the repo.
 results/subset/*
 !results/subset/plan.json

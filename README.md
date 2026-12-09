@@ -180,6 +180,21 @@ python scripts/cnn-adapter/run_hsi_vipt.py \
 
 Test mode зберігає `tracking.mp4`, `predictions.csv`, `metrics.json`, `success_plot.png` та `precision_plot.png`. Validation mode без повного GT не рахує метрики точності. Якщо `--adapter-checkpoint` не вказаний, inference шукає `models/hsi_adapters/adapter_latest.pth`.
 
+## EDA
+
+У проєкті два незалежні аналізи даних. Обидва відтворюються однією командою `make eda` (спершу `make setup`).
+
+| | EDA анотацій | EDA даних з Drive |
+|---|---|---|
+| Автор | Тетяна | Богдан |
+| Що аналізує | статистика анотацій, рух цілі, складні відео | розміри цілей, рух на різних gap, діапазони значень HSI, параметри для тренування |
+| Вхід | `data/2026training.csv` (з Kaggle) | `results/inventory/` (інвентаризація HOT2026, `docs/data_inventory.md`) |
+| Скрипти | `scripts/eda_annotations/` | `scripts/eda/run_eda.py`, `scripts/splits/make_splits.py` |
+| Вихід | `results/eda_annotations/` | `results/eda/`, `results/splits/` |
+| Split | довідковий train/val 80/20 | **основний** train/val/test |
+
+**Основний split — `results/splits/`** (train/val/test). Він використовує update-версії відео замість training, групує відео з однаковою назвою в усіх сенсорах в одну частину і стратифікує за походженням (WHISPERS 2023/2024, HOT2026). Перевірки записані в `results/splits/split_report.md`. Split у `scripts/eda_annotations/` — довідковий.
+
 ## Скрипти
 
 | Шлях | Призначення |
