@@ -1,0 +1,12 @@
+{
+  "total_rows": 169490,
+  "total_sequences": 405,
+  "unique_sequence_names": 336,
+  "missing_values": 0,
+  "duplicate_ids": 0,
+  "valid_boxes": 168667,
+  "invalid_boxes": 823,
+  "negative_position_boxes": 398,
+  "missing_internal_frames": 73386,
+  "cross_sensor_sequence_names": 69
+}

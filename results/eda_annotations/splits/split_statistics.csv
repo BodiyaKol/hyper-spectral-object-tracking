@@ -1,0 +1,7 @@
+split,sensor,sequences,groups,frames,valid_boxes
+train,NIR,101,101,32908,32531
+train,REDNIR,59,59,25437,25397
+train,VIS,166,166,77539,77511
+val,NIR,24,24,8032,8028
+val,REDNIR,14,14,6625,6445
+val,VIS,41,41,18949,18755

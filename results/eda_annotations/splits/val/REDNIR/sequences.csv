@@ -1,0 +1,15 @@
+sensor,sequence_id,group,frames,valid_boxes
+REDNIR,REDNIR-ball&mirror10,ball&mirror10,550,396
+REDNIR,REDNIR-cranberries3,cranberries3,875,875
+REDNIR,REDNIR-drone4,drone4,325,325
+REDNIR,REDNIR-glass2,glass2,425,425
+REDNIR,REDNIR-leaves3,leaves3,375,375
+REDNIR,REDNIR-leaves6,leaves6,325,325
+REDNIR,REDNIR-officechair1,officechair1,525,525
+REDNIR,REDNIR-oranges7,oranges7,300,300
+REDNIR,REDNIR-pingpong2,pingpong2,675,675
+REDNIR,REDNIR-pingpong4,pingpong4,500,500
+REDNIR,REDNIR-pool10,pool10,250,250
+REDNIR,REDNIR-rainystreet16,rainystreet16,400,397
+REDNIR,REDNIR-rainystreet5,rainystreet5,675,652
+REDNIR,REDNIR-whitecup3,whitecup3,425,425

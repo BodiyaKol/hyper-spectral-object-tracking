@@ -1,0 +1,14 @@
+{
+  "seed": 42,
+  "trials": 500,
+  "target_val_fraction": 0.2,
+  "actual_val_fraction": 0.19827718449466045,
+  "train_frames": 135884,
+  "val_frames": 33606,
+  "train_sequences": 326,
+  "val_sequences": 79,
+  "train_groups": 268,
+  "val_groups": 68,
+  "group_overlap": 0,
+  "balance_score": 0.012458077733767798
+}

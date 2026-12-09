@@ -1,0 +1,4 @@
+sensor,sequences,frames,valid_boxes,invalid_boxes,median_sequence_length,frame_share
+NIR,125,40940,40559,381,160.0,0.2415481739335654
+REDNIR,73,32062,31842,220,400.0,0.18916750250752257
+VIS,207,96488,96266,222,406.0,0.569284323558912
