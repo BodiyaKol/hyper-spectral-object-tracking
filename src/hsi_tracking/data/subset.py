@@ -24,8 +24,10 @@ import io
 import itertools
 import json
 import math
+import struct
 import threading
 import zipfile
+import zlib
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from dataclasses import dataclass
 from pathlib import Path, PurePosixPath
@@ -506,10 +508,54 @@ def is_complete(target: Path, entry: dict) -> bool:
 	return all((target / name).is_file() for name in needed)
 
 
-def build_video(remote, entry: dict, out_dir: str | Path) -> dict:
+_LOCAL_HEADER = struct.Struct("<4s5H3L2H")  # zip local file header, 30 bytes
+_LOCAL_SIGNATURE = b"PK\x03\x04"
+MEMBER_SLACK = 4096  # covers a local "extra" field longer than the central one
+
+
+def read_member(remote, path: str, size: int, info: zipfile.ZipInfo) -> tuple[bytes, int]:
+	"""Bytes of one zip member fetched with (normally) ONE range request.
+
+	The range starts at the member's local header (offset from the central
+	directory) and covers header + name + extra + compressed data; the data is
+	inflated for deflate members and checked against the CRC. Unlike reading
+	through ``zipfile`` (1 MB blocks), this is one request per frame and is safe
+	to call from several threads. Returns the bytes and the request count.
+	"""
+	start = info.header_offset
+	name_length = len(info.filename.encode("utf-8"))
+	count = min(
+		_LOCAL_HEADER.size + name_length + len(info.extra) + info.compress_size + MEMBER_SLACK,
+		size - start,
+	)
+	raw = remote.read_range(path, start, count)
+	requests = 1
+	fields = _LOCAL_HEADER.unpack_from(raw)
+	if fields[0] != _LOCAL_SIGNATURE:
+		raise ValueError(f"{path}: no local header for {info.filename} at {start}")
+	data_start = _LOCAL_HEADER.size + fields[9] + fields[10]
+	data_end = data_start + info.compress_size
+	if data_end > len(raw):
+		raw += remote.read_range(path, start + len(raw), data_end - len(raw))
+		requests += 1
+	payload = raw[data_start:data_end]
+	if info.compress_type == zipfile.ZIP_STORED:
+		data = payload
+	elif info.compress_type == zipfile.ZIP_DEFLATED:
+		data = zlib.decompress(payload, -15)
+	else:
+		raise NotImplementedError(f"{path}: compression {info.compress_type} of {info.filename}")
+	if zlib.crc32(data) & 0xFFFFFFFF != info.CRC:
+		raise ValueError(f"{path}: CRC mismatch for {info.filename}")
+	return data, requests
+
+
+def build_video(remote, entry: dict, out_dir: str | Path, frame_workers: int = 4) -> dict:
 	"""Copy one video's chosen frames and write its GT, frame index and meta.json.
 
-	meta.json is written last, so an interrupted video is redone on resume.
+	The zip directory is read with one request for the archive's tail; each
+	chosen frame is then fetched with one range request, ``frame_workers`` at a
+	time. meta.json is written last, so an interrupted video is redone on resume.
 	"""
 	target = video_dir(out_dir, entry)
 	if is_complete(target, entry):
@@ -519,24 +565,24 @@ def build_video(remote, entry: dict, out_dir: str | Path) -> dict:
 		RemoteRangeFile(remote, path, size, prefetch_tail=DEFAULT_TAIL_BYTES) as file,
 		zipfile.ZipFile(file) as archive,
 	):
-		names = [info.filename for info in archive.infolist() if not info.is_dir()]
-		prefix, members = list_frame_members(names)
-		if len(members) != entry["n_frames"]:
-			raise ValueError(
-				f"{path}: {len(members)} frames in zip, {entry['n_frames']} GT boxes"
-			)
-		target.mkdir(parents=True, exist_ok=True)
-		(target / META_FILE).unlink(missing_ok=True)
-		files = []
-		input_scale = None
-		for index in entry["frames"]:
-			data = archive.read(members[index])
-			name = PurePosixPath(members[index]).name
-			(target / name).write_bytes(data)
-			files.append(name)
-			if input_scale is None:
-				input_scale = first_frame_input_scale(data, entry["sensor"])
+		infos = {info.filename: info for info in archive.infolist() if not info.is_dir()}
 		requests = file.requests
+	prefix, members = list_frame_members(list(infos))
+	if len(members) != entry["n_frames"]:
+		raise ValueError(f"{path}: {len(members)} frames in zip, {entry['n_frames']} GT boxes")
+	target.mkdir(parents=True, exist_ok=True)
+	(target / META_FILE).unlink(missing_ok=True)
+	chosen = [members[index] for index in entry["frames"]]
+
+	def fetch(member: str) -> int:
+		data, calls = read_member(remote, path, size, infos[member])
+		(target / PurePosixPath(member).name).write_bytes(data)
+		return calls
+
+	with ThreadPoolExecutor(max_workers=max(1, frame_workers)) as executor:
+		requests += sum(executor.map(fetch, chosen))
+	files = [PurePosixPath(member).name for member in chosen]
+	input_scale = first_frame_input_scale((target / files[0]).read_bytes(), entry["sensor"])
 
 	width, height = entry.get("frame_width"), entry.get("frame_height")
 	boxes = [clip_box(box, width, height) for box in entry["boxes"]]
@@ -658,6 +704,7 @@ def run_build(
 	log=print,
 	videos=None,
 	limit: int | None = None,
+	frame_workers: int = 4,
 ) -> dict:
 	"""Build planned videos (in parallel, resumable); write manifest and Kaggle metadata.
 
@@ -674,7 +721,10 @@ def run_build(
 	results = {"built": 0, "skipped": 0, "errors": []}
 	lock = threading.Lock()
 	with ThreadPoolExecutor(max_workers=max(1, workers)) as executor:
-		futures = {executor.submit(build_video, remote, entry, out_dir): entry for entry in entries}
+		futures = {
+			executor.submit(build_video, remote, entry, out_dir, frame_workers): entry
+			for entry in entries
+		}
 		for future in as_completed(futures):
 			entry = futures[future]
 			label = f"{entry['sensor']}/{entry['split']}/{entry['sequence']}"

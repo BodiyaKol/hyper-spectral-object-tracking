@@ -5,6 +5,7 @@ import json
 import zipfile
 
 import numpy as np
+import pytest
 from conftest import moving_boxes
 from PIL import Image
 
@@ -14,6 +15,7 @@ from hsi_tracking.data.subset import (
     exit_code,
     load_plan_inputs,
     make_plan,
+    read_member,
     run_build,
     run_verify,
     select_entries,
@@ -273,3 +275,56 @@ def test_build_limit_and_videos_select_subset(tmp_path):
     plan["sensors"]["VIS"]["videos"].insert(1, extra)
     assert [e["sequence"] for e in select_entries(plan, limit=1)] == ["a", "b"]
     assert [e["sequence"] for e in select_entries(plan, limit=2)] == ["a", "a2", "b"]
+
+
+class CountingRemote(FakeRemote):
+    def __init__(self, files):
+        super().__init__(files)
+        self.calls = []
+
+    def read_range(self, path, offset, count):
+        self.calls.append((path, offset, count))
+        return super().read_range(path, offset, count)
+
+
+def test_read_member_fetches_one_frame_with_one_request(tmp_path):
+    for compression in (zipfile.ZIP_STORED, zipfile.ZIP_DEFLATED):
+        path = tmp_path / f"m{compression}.zip"
+        payload = _frame_png(3)
+        with zipfile.ZipFile(path, "w", compression=compression) as archive:
+            archive.writestr("seq/0001.png", _frame_png(0))
+            archive.writestr("seq/0002.png", payload)
+        remote = CountingRemote({"m.zip": path})
+        with zipfile.ZipFile(path) as archive:
+            info = archive.getinfo("seq/0002.png")
+
+        data, requests = read_member(remote, "m.zip", path.stat().st_size, info)
+
+        assert data == payload and requests == 1 and len(remote.calls) == 1
+
+
+def test_read_member_detects_crc_mismatch(tmp_path):
+    path = tmp_path / "bad.zip"
+    with zipfile.ZipFile(path, "w") as archive:
+        archive.writestr("seq/0001.png", b"0123456789")
+    with zipfile.ZipFile(path) as archive:
+        info = archive.getinfo("seq/0001.png")
+    raw = bytearray(path.read_bytes())
+    raw[raw.index(b"0123456789")] ^= 0xFF  # corrupt the stored data
+    path.write_bytes(bytes(raw))
+
+    with pytest.raises(ValueError, match="CRC"):
+        read_member(FakeRemote({"bad.zip": path}), "bad.zip", len(raw), info)
+
+
+def test_build_uses_one_request_per_frame_plus_directory(tmp_path):
+    plan, remote, _ = _built_plan(tmp_path)
+    counting = CountingRemote(remote.files)
+
+    results = run_build(
+        plan, tmp_path / "subset", counting, videos=["a"], frame_workers=3, log=lambda m: None
+    )
+
+    assert results["built"] == 1
+    # 1 request for the zip directory (archive tail) + 1 per chosen frame.
+    assert len(counting.calls) == 1 + 6

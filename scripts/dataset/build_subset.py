@@ -83,6 +83,7 @@ def _build(args) -> int:
 			kaggle_user=args.kaggle_user,
 			videos=args.videos,
 			limit=args.limit,
+			frame_workers=args.frame_workers,
 		)
 	print(
 		f"Built {results['built']}, skipped {results['skipped']} (already complete), "
@@ -137,7 +138,13 @@ def main() -> int:
 	build.add_argument(
 		"--limit", type=int, help="only the first N videos of each (sensor, split), plan order"
 	)
-	build.add_argument("--workers", type=int, default=8)
+	build.add_argument("--workers", type=int, default=8, help="videos built in parallel")
+	build.add_argument(
+		"--frame-workers",
+		type=int,
+		default=4,
+		help="frames fetched in parallel per video (total requests in flight: workers x this)",
+	)
 	build.add_argument("--backend", choices=("http", "cat"), default="http")
 	build.add_argument("--server-timeout", type=float, default=180.0)
 	build.add_argument("--remote", default=DEFAULT_REMOTE)
