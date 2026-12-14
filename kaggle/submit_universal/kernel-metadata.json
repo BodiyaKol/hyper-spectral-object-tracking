@@ -1,0 +1,14 @@
+{
+  "id": "bohdankolodchak/hot2026-submit-universal",
+  "title": "hot2026-submit-universal",
+  "code_file": "run.py",
+  "language": "python",
+  "kernel_type": "script",
+  "is_private": true,
+  "enable_gpu": true,
+  "enable_tpu": false,
+  "enable_internet": true,
+  "dataset_sources": [],
+  "competition_sources": ["hyperspectral-object-tracking-challenge-2026"],
+  "kernel_sources": ["bohdankolodchak/hot2026-train-universal"]
+}

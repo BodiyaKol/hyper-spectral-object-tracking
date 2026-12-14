@@ -1,0 +1,180 @@
+import ast
+import importlib.util
+import io
+import json
+import sys
+from pathlib import Path
+from types import SimpleNamespace
+
+import numpy as np
+import pytest
+from PIL import Image
+
+ROOT = Path(__file__).resolve().parents[1]
+KERNEL = ROOT / "kaggle" / "submit_universal"
+
+
+@pytest.fixture
+def kernel():
+    path = KERNEL / "run.py"
+    ast.parse(path.read_text(encoding="utf-8"), filename=str(path))
+    spec = importlib.util.spec_from_file_location("kaggle_submit_universal", path)
+    assert spec is not None and spec.loader is not None
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+def test_kernel_metadata():
+    metadata = json.loads((KERNEL / "kernel-metadata.json").read_text(encoding="utf-8"))
+    assert metadata == {
+        "id": "bohdankolodchak/hot2026-submit-universal",
+        "title": "hot2026-submit-universal",
+        "code_file": "run.py",
+        "language": "python",
+        "kernel_type": "script",
+        "is_private": True,
+        "enable_gpu": True,
+        "enable_tpu": False,
+        "enable_internet": True,
+        "dataset_sources": [],
+        "competition_sources": ["hyperspectral-object-tracking-challenge-2026"],
+        "kernel_sources": ["bohdankolodchak/hot2026-train-universal"],
+    }
+    assert (KERNEL / metadata["code_file"]).is_file()
+
+
+def test_checkpoint_discovery(tmp_path, kernel):
+    assert kernel.find_checkpoint(tmp_path, "best.pt") is None
+    checkpoint = tmp_path / "train" / "universal_run" / "best.pt"
+    checkpoint.parent.mkdir(parents=True)
+    checkpoint.write_bytes(b"adapter")
+    assert kernel.find_checkpoint(tmp_path, "best.pt") == checkpoint
+    other = tmp_path / "other" / "best.pt"
+    other.parent.mkdir()
+    other.write_bytes(b"adapter")
+    with pytest.raises(ValueError, match="Multiple best.pt"):
+        kernel.find_checkpoint(tmp_path, "best.pt")
+
+
+def test_sample_discovery_prefers_mounted_competition(tmp_path, kernel):
+    inputs = tmp_path / "input"
+    repo = tmp_path / "repo"
+    fallback = repo / "data" / "sample_submission.csv"
+    fallback.parent.mkdir(parents=True)
+    fallback.write_text("ID\n", encoding="utf-8")
+    assert kernel.find_sample_submission(inputs, repo) == fallback
+    mounted = inputs / "competition" / "sample_submission.csv"
+    mounted.parent.mkdir(parents=True)
+    mounted.write_text("ID\nvis-a_1\n", encoding="utf-8")
+    assert kernel.find_sample_submission(inputs, repo) == mounted
+    second = inputs / "other" / "sample_submission.csv"
+    second.parent.mkdir()
+    second.write_text("ID\n", encoding="utf-8")
+    with pytest.raises(ValueError, match="Multiple sample_submission.csv"):
+        kernel.find_sample_submission(inputs, repo)
+
+
+def test_sample_and_checkpoint_discovery_ignore_empty_files(tmp_path, kernel):
+    inputs = tmp_path / "input"
+    inputs.mkdir()
+    (inputs / "best.pt").touch()
+    (inputs / "sample_submission.csv").touch()
+    assert kernel.find_checkpoint(inputs, "best.pt") is None
+    assert kernel.find_sample_submission(inputs, tmp_path / "repo") is None
+
+
+def test_http_read_falls_back_to_rclone_cat(kernel):
+    calls = []
+
+    class HttpRemote:
+        def read_range(self, path, offset, count):
+            calls.append("http")
+            raise RuntimeError("HTTP unavailable")
+
+        def close(self):
+            calls.append("close")
+
+    class CatRemote:
+        def read_range(self, path, offset, count):
+            calls.append((path, offset, count))
+            return b"data"
+
+    reader = kernel.FallbackReader(HttpRemote(), CatRemote(), RuntimeError)
+    assert reader.read_range("video", 0, 4) == b"data"
+    assert reader.read_range("video", 4, 4) == b"data"
+    assert calls == ["http", "close", ("video", 0, 4), ("video", 4, 4)]
+
+
+def test_setup_rclone_uses_mounted_config(tmp_path, kernel, monkeypatch):
+    inputs = tmp_path / "input"
+    source = inputs / "config" / "rclone.conf"
+    source.parent.mkdir(parents=True)
+    source.write_text("[gdrive]\ntype = drive\n", encoding="utf-8")
+    monkeypatch.setattr(kernel, "INPUT_ROOT", inputs)
+    monkeypatch.setattr(kernel.shutil, "which", lambda program: "/usr/bin/rclone")
+    monkeypatch.setenv("HOME", str(tmp_path / "home"))
+    destination = kernel.setup_rclone()
+    assert destination.read_text(encoding="utf-8") == source.read_text(encoding="utf-8")
+    assert destination.stat().st_mode & 0o777 == 0o600
+
+
+def test_summary_written_when_cuda_is_unavailable(tmp_path, kernel, monkeypatch):
+    report = tmp_path / "working" / "submit_universal_summary.json"
+    monkeypatch.setattr(kernel, "INPUT_ROOT", tmp_path / "input")
+    monkeypatch.setattr(kernel, "REPORT_PATH", report)
+    monkeypatch.setattr(kernel, "run_command", lambda *args: None)
+    cuda = SimpleNamespace(is_available=lambda: False)
+    monkeypatch.setitem(sys.modules, "torch", SimpleNamespace(__version__="test", cuda=cuda))
+    with pytest.raises(RuntimeError, match="CUDA is unavailable"):
+        kernel.main()
+    summary = json.loads(report.read_text(encoding="utf-8"))
+    assert summary["status"] == "failed"
+    assert "CUDA is unavailable" in summary["error"]
+
+
+def test_stream_video_decodes_each_mosaic_and_uses_false_color_init(kernel, monkeypatch):
+    from hsi_tracking.data import validation_prep
+
+    image = io.BytesIO()
+    Image.fromarray(np.full((8, 12), 100, dtype=np.uint16)).save(image, format="PNG")
+
+    class Source:
+        def __init__(self, frames, init_member):
+            self.frames = frames
+            self.init_member = init_member
+            self.reads = []
+
+        def read(self, member):
+            self.reads.append(member)
+            return b"1,1,1,1\n" if member == "init_rect.txt" else image.getvalue()
+
+    hsi = Source(["0001.png", "0002.png"], None)
+    false_color = Source([], "init_rect.txt")
+    seen = []
+
+    class Tracker:
+        def __init__(self, model, cfg, device, sensor, auto_scale):
+            assert (device, sensor, auto_scale) == ("cuda", "VIS", True)
+
+        def initialize(self, cube, initial_bbox):
+            seen.append((cube.shape, cube.dtype, list(initial_bbox)))
+
+        def track(self, cube):
+            seen.append((cube.shape, cube.dtype, None))
+            return {"target_bbox": [1, 1, 1, 1]}
+
+    monkeypatch.setattr(validation_prep, "open_source", lambda remote, row: row)
+    monkeypatch.setitem(
+        sys.modules, "hsi_tracking.models.tracker", SimpleNamespace(HSISequenceTracker=Tracker)
+    )
+    boxes, initial_box, size = kernel.stream_video(
+        None, {"hsi": hsi, "fc": false_color}, "vis-car", 2, None, None
+    )
+    assert boxes == [[1, 1, 1, 1], [1, 1, 1, 1]]
+    assert initial_box == [1, 1, 1, 1]
+    assert size == (3, 2)
+    assert hsi.reads == ["0001.png", "0002.png"]
+    assert false_color.reads == ["init_rect.txt"]
+    assert [entry[0] for entry in seen] == [(2, 3, 16), (2, 3, 16)]
+    assert all(entry[1] == np.float32 for entry in seen)
