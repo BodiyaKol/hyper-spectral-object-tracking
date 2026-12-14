@@ -1,0 +1,12 @@
+{
+  "id": "bohdankolodchak/hot2026-smoke-vipt",
+  "title": "hot2026-smoke-vipt",
+  "code_file": "run.py",
+  "language": "python",
+  "kernel_type": "script",
+  "is_private": true,
+  "enable_gpu": true,
+  "enable_tpu": false,
+  "enable_internet": true,
+  "dataset_sources": []
+}
