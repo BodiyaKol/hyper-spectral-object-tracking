@@ -12,10 +12,12 @@ from pathlib import Path
 REPO_URL = "https://github.com/BodiyaKol/hyper-spectral-object-tracking.git"
 REPO_BRANCH = "CNN-adapter+conversion+model-final"
 VIPT_URL = "https://github.com/jiawen-zhu/ViPT.git"
-MODELS_URL = "https://drive.google.com/drive/folders/1RCuJjkOalP4-CNicgfdN_A9-K1H3GndI"
+CHECKPOINT_FILE_ID = "1AP-6l7unyfDBpu0aUa-NFReM2g3L49DL"
+DEFAULT_CHECKPOINT_URL = f"https://drive.google.com/uc?id={CHECKPOINT_FILE_ID}"
 CHECKPOINT_NAME = "ViPT_deep_rgbt.pth"
 REPO_ROOT = Path("/tmp/repo")
 INPUT_ROOT = Path("/kaggle/input")
+DOWNLOAD_ROOT = Path("/tmp/vipt_models")
 REPORT_PATH = Path("/kaggle/working/smoke_vipt_report.json")
 SENSORS = {"VIS": 16, "NIR": 25, "RedNIR": 15}
 
@@ -38,22 +40,16 @@ def prepare_checkpoint():
 
     import gdown
 
-    download_root = Path("/tmp/vipt_models")
-    download_root.mkdir(parents=True, exist_ok=True)
-    direct_url = os.environ.get("VIPT_CHECKPOINT_URL")
-    if direct_url:
-        destination = download_root / CHECKPOINT_NAME
-        gdown.download(url=direct_url, output=str(destination), fuzzy=True, quiet=False)
-    else:
-        print("No mounted checkpoint; downloading the upstream public models folder.", flush=True)
-        gdown.download_folder(url=MODELS_URL, output=str(download_root), quiet=False)
-    checkpoint = find_checkpoint(download_root)
-    if checkpoint is None:
+    DOWNLOAD_ROOT.mkdir(parents=True, exist_ok=True)
+    destination = DOWNLOAD_ROOT / CHECKPOINT_NAME
+    url = os.environ.get("VIPT_CHECKPOINT_URL") or DEFAULT_CHECKPOINT_URL
+    downloaded = gdown.download(url=url, output=str(destination), fuzzy=True, quiet=False)
+    if not downloaded or not destination.is_file() or destination.stat().st_size == 0:
         raise FileNotFoundError(
-            "ViPT_deep_rgbt.pth not found. Attach it as a Kaggle dataset or set "
+            "ViPT_deep_rgbt.pth download failed or is empty. Attach it as a Kaggle dataset or set "
             "VIPT_CHECKPOINT_URL to a direct Google Drive download URL."
         )
-    return checkpoint
+    return destination
 
 
 def check_outputs(outputs, grid_size, torch):
