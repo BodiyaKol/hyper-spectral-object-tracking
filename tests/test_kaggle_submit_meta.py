@@ -71,8 +71,22 @@ def test_sample_discovery_prefers_mounted_competition(tmp_path, kernel):
     second = inputs / "other" / "sample_submission.csv"
     second.parent.mkdir()
     second.write_text("ID\n", encoding="utf-8")
-    with pytest.raises(ValueError, match="Multiple sample_submission.csv"):
+    with pytest.raises(ValueError, match="Multiple sample submission files"):
         kernel.find_sample_submission(inputs, repo)
+
+
+def test_sample_discovery_accepts_competition_filename(tmp_path, kernel):
+    inputs = tmp_path / "input"
+    repo = tmp_path / "repo"
+    fallback = repo / "data" / "sample_submisson.csv"
+    fallback.parent.mkdir(parents=True)
+    fallback.write_text("ID\nvis-a_1\n", encoding="utf-8")
+    assert kernel.find_sample_submission(inputs, repo) == fallback
+    mounted = inputs / "competitions" / "hot2026" / "sample_submisson.csv"
+    mounted.parent.mkdir(parents=True)
+    mounted.write_text("ID\nvis-b_1\n", encoding="utf-8")
+    assert kernel.find_sample_submission(inputs, repo) == mounted
+    assert kernel.find_sample_submission(inputs, tmp_path / "other") == mounted
 
 
 def test_sample_and_checkpoint_discovery_ignore_empty_files(tmp_path, kernel):

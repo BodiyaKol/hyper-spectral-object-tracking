@@ -26,6 +26,7 @@ REPO_ROOT = Path("/tmp/repo")
 INPUT_ROOT = Path("/kaggle/input")
 WORKING_ROOT = Path("/kaggle/working")
 REPORT_PATH = WORKING_ROOT / "submit_universal_summary.json"
+SAMPLE_NAMES = ("sample_submission.csv", "sample_submisson.csv")
 
 
 def find_checkpoint(root: Path, name: str) -> Path | None:
@@ -38,14 +39,20 @@ def find_checkpoint(root: Path, name: str) -> Path | None:
 
 
 def find_sample_submission(input_root: Path, repo_root: Path) -> Path | None:
-    matches = sorted(input_root.rglob("sample_submission.csv")) if input_root.is_dir() else []
+    matches = (
+        sorted(path for name in SAMPLE_NAMES for path in input_root.rglob(name))
+        if input_root.is_dir() else []
+    )
     matches = [path for path in matches if path.is_file() and path.stat().st_size]
     if len(matches) > 1:
-        raise ValueError(f"Multiple sample_submission.csv files found: {matches}")
+        raise ValueError(f"Multiple sample submission files found: {matches}")
     if matches:
         return matches[0]
-    fallback = repo_root / "data" / "sample_submission.csv"
-    return fallback if fallback.is_file() and fallback.stat().st_size else None
+    for name in SAMPLE_NAMES:
+        fallback = repo_root / "data" / name
+        if fallback.is_file() and fallback.stat().st_size:
+            return fallback
+    return None
 
 
 def run_command(*args):
@@ -86,15 +93,17 @@ def prepare_sample() -> Path:
     download_root.mkdir(parents=True, exist_ok=True)
     run_command(
         "kaggle", "competitions", "download", "-c", COMPETITION,
-        "-f", "sample_submission.csv", "-p", download_root,
+        "-f", "sample_submisson.csv", "-p", download_root,
     )
-    sample = download_root / "sample_submission.csv"
-    if sample.is_file() and sample.stat().st_size:
-        return sample
+    for name in SAMPLE_NAMES:
+        sample = download_root / name
+        if sample.is_file() and sample.stat().st_size:
+            return sample
     for archive_path in sorted(download_root.glob("*.zip")):
         with zipfile.ZipFile(archive_path) as archive:
-            members = [name for name in archive.namelist() if Path(name).name == sample.name]
+            members = [name for name in archive.namelist() if Path(name).name in SAMPLE_NAMES]
             if len(members) == 1:
+                sample = download_root / Path(members[0]).name
                 sample.write_bytes(archive.read(members[0]))
                 if sample.stat().st_size:
                     return sample
