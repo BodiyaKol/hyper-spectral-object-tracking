@@ -1,0 +1,18 @@
+{
+  "id": "bohdankolodchak/hot2026-train-universal",
+  "title": "hot2026-train-universal",
+  "code_file": "run.py",
+  "language": "python",
+  "kernel_type": "script",
+  "is_private": true,
+  "enable_gpu": true,
+  "enable_tpu": false,
+  "enable_internet": true,
+  "dataset_sources": [],
+  "competition_sources": [],
+  "kernel_sources": [
+    "bohdankolodchak/vis-dataset-run",
+    "bohdankolodchak/nir-dataset-run",
+    "bohdankolodchak/rednir-dataset-run"
+  ]
+}
