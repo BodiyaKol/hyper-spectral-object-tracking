@@ -31,7 +31,9 @@ def resolve_device(device: str | torch.device = "auto") -> torch.device:
 class HSIAdaptedViPT(nn.Module):
     """Frozen pretrained ViPT with a trainable projector and CNN prompt adapter."""
 
-    def __init__(self, vipt_model: nn.Module, sensor: str, input_scale: float = 255.0) -> None:
+    def __init__(
+        self, vipt_model: nn.Module, sensor: str | None = None, input_scale: float = 255.0
+    ) -> None:
         super().__init__()
         if input_scale <= 0:
             raise ValueError("input_scale must be positive")
@@ -66,9 +68,25 @@ class HSIAdaptedViPT(nn.Module):
     def trainable_parameter_count(self) -> int:
         return sum(parameter.numel() for parameter in self.trainable_parameters())
 
-    def _prepare_stream(self, cube: Tensor):
-        scaled_cube = cube.float() / self.input_scale
-        pseudo_rgb = self.projector(scaled_cube, self.sensor)
+    def _prepare_stream(
+        self, cube: Tensor, sensor: str | None = None, input_scale: Tensor | float | None = None
+    ):
+        active_sensor = sensor or self.sensor
+        if active_sensor is None:
+            raise ValueError("A sensor is required for a universal model")
+        scale = self.input_scale if input_scale is None else input_scale
+        if isinstance(scale, Tensor):
+            if scale.ndim != 1 or scale.shape[0] != cube.shape[0]:
+                raise ValueError("Tensor input_scale must have shape (batch_size,)")
+            scale = scale.to(device=cube.device, dtype=torch.float32).reshape(-1, 1, 1, 1)
+            if not torch.isfinite(scale).all() or (scale <= 0).any():
+                raise ValueError("input_scale must contain finite positive values")
+        else:
+            scale = float(scale)
+            if not np.isfinite(scale) or scale <= 0:
+                raise ValueError("input_scale must be finite and positive")
+        scaled_cube = cube.float() / scale
+        pseudo_rgb = self.projector(scaled_cube, active_sensor)
         pseudo_rgb = (pseudo_rgb - self.imagenet_mean) / self.imagenet_std
         grid_size = (
             pseudo_rgb.shape[-2] // self.patch_stride,
@@ -78,13 +96,19 @@ class HSIAdaptedViPT(nn.Module):
             raise ValueError(
                 f"HSI crop {tuple(pseudo_rgb.shape[-2:])} is smaller than ViPT patch stride"
             )
-        prompts = self.prompt_adapter(scaled_cube, self.sensor, grid_size)
+        prompts = self.prompt_adapter(scaled_cube, active_sensor, grid_size)
         return pseudo_rgb, prompts
 
-    def forward(self, template_hsi: Tensor, search_hsi: Tensor):
+    def forward(
+        self,
+        template_hsi: Tensor,
+        search_hsi: Tensor,
+        sensor: str | None = None,
+        input_scale: Tensor | float | None = None,
+    ):
         """Run two HSI crops and return ViPT's box-head output dictionary."""
-        template_rgb, template_prompts = self._prepare_stream(template_hsi)
-        search_rgb, search_prompts = self._prepare_stream(search_hsi)
+        template_rgb, template_prompts = self._prepare_stream(template_hsi, sensor, input_scale)
+        search_rgb, search_prompts = self._prepare_stream(search_hsi, sensor, input_scale)
         external_prompts = [
             torch.cat((template_prompt, search_prompt), dim=1)
             for template_prompt, search_prompt in zip(template_prompts, search_prompts)
@@ -115,9 +139,10 @@ class HSIAdaptedViPT(nn.Module):
 
     def load_adapters(self, path: str | Path) -> dict:
         state = torch.load(str(path), map_location="cpu")
-        if state["sensor"] != self.sensor:
+        checkpoint_sensor = state.get("sensor")
+        if self.sensor is not None and checkpoint_sensor not in (None, "universal", self.sensor):
             raise ValueError(
-                f"Checkpoint sensor {state['sensor']} does not match model sensor {self.sensor}"
+                f"Checkpoint sensor {checkpoint_sensor} does not match model sensor {self.sensor}"
             )
         self.projector.load_state_dict(state["projector"])
         self.prompt_adapter.load_state_dict(state["prompt_adapter"])
@@ -126,8 +151,8 @@ class HSIAdaptedViPT(nn.Module):
 
 
 def build_hsi_adapted_vipt(
-    sensor: str,
-    checkpoint: str | Path,
+    sensor: str | None = None,
+    checkpoint: str | Path | None = None,
     device: str | torch.device = "auto",
     vipt_root: str | Path = DEFAULT_VIPT_ROOT,
     input_scale: float = 255.0,
@@ -136,6 +161,8 @@ def build_hsi_adapted_vipt(
     vipt_root = Path(vipt_root).expanduser().resolve()
     if not (vipt_root / ".git").exists():
         raise FileNotFoundError(f"ViPT checkout not found: {vipt_root}")
+    if checkpoint is None:
+        raise ValueError("A pretrained ViPT checkpoint is required")
     checkpoint = Path(checkpoint).expanduser().resolve()
     if not checkpoint.is_file():
         raise FileNotFoundError(f"ViPT checkpoint not found: {checkpoint}")
@@ -160,7 +187,14 @@ def build_hsi_adapted_vipt(
 class HSISequenceTracker:
     """Initialize with one HSI frame/BBox, then track HSI frames in HWC format."""
 
-    def __init__(self, model: HSIAdaptedViPT, cfg, device: str | torch.device = "auto") -> None:
+    def __init__(
+        self,
+        model: HSIAdaptedViPT,
+        cfg,
+        device: str | torch.device = "auto",
+        sensor: str | None = None,
+        auto_scale: bool = False,
+    ) -> None:
         if str(DEFAULT_VIPT_ROOT) not in sys.path:
             sys.path.insert(0, str(DEFAULT_VIPT_ROOT))
         from lib.test.utils.hann import hann2d
@@ -170,6 +204,9 @@ class HSISequenceTracker:
         self.model = model
         self.cfg = cfg
         self.device = resolve_device(device)
+        self.sensor = sensor
+        self.auto_scale = auto_scale
+        self.input_scale = None
         self.sample_target = sample_target
         self.clip_box = clip_box
         self.template_factor = cfg.TEST.TEMPLATE_FACTOR
@@ -187,7 +224,19 @@ class HSISequenceTracker:
         chw = np.ascontiguousarray(crop.transpose(2, 0, 1))
         return torch.from_numpy(chw).unsqueeze(0).to(device=device, dtype=torch.float32)
 
-    def initialize(self, hsi_hwc: np.ndarray, initial_bbox) -> None:
+    def initialize(
+        self,
+        hsi_hwc: np.ndarray,
+        initial_bbox,
+        sensor: str | None = None,
+        input_scale: float | None = None,
+    ) -> None:
+        self.sensor = sensor or self.sensor
+        if input_scale is None and self.auto_scale:
+            from hsi_tracking.training import estimate_sequence_input_scale
+
+            input_scale = estimate_sequence_input_scale(hsi_hwc)
+        self.input_scale = input_scale
         self.height, self.width = hsi_hwc.shape[:2]
         self.state = [float(value) for value in initial_bbox]
         template_crop, _, _ = self.sample_target(
@@ -213,7 +262,9 @@ class HSISequenceTracker:
         search = self._as_tensor(search_crop, self.device)
         self.model.eval()
         with torch.no_grad():
-            output = self.model(self.template, search)
+            output = self.model(
+                self.template, search, sensor=self.sensor, input_scale=self.input_scale
+            )
             response = self.output_window * output["score_map"]
             boxes, scores = self.model.vipt_model.box_head.cal_bbox(
                 response, output["size_map"], output["offset_map"], return_score=True

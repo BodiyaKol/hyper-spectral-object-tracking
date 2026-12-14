@@ -58,6 +58,30 @@ The tracker backbone and prediction head stay frozen; only projector and prompt-
 
 Prompt heads are zero-initialized, so before training the model is exactly frozen ViPT on the initial band projection. The adapter can only add to that starting point. The adapter emits 12 prompt maps of `B×N×768` for ViT-Base, one before each transformer block.
 
+## Universal multi-sensor model
+
+`train_universal.py` trains one projector/adapter model across the supplied VIS, NIR and RedNIR sequence roots. Batches contain one sensor at a time; each video's first mosaic supplies its p99.5 input scale, excluding saturated 65535 values. If a sensor root contains both `train/` and `val/`, these splits are discovered automatically. Explicit `--val-vis-dir`, `--val-nir-dir` and `--val-rednir-dir` override validation discovery.
+
+```bash
+python scripts/cnn-adapter/train_universal.py \
+  --vis-dir /data/vis --nir-dir /data/nir --rednir-dir /data/rednir \
+  --base-checkpoint third_party/ViPT/models/ViPT_deep_rgbt.pth \
+  --epochs 5 --batch-size 1 --max-hours 8 --device auto \
+  --output-dir results/universal
+```
+
+`latest.pt` contains adapter and optimizer state for `--resume`; `best.pt` is selected by validation AUC, or training loss when no validation split is provided. Validation runs after complete epochs, so `best.pt` is not available until the first validation has completed. `--max-steps` is a total step limit, including steps restored by `--resume`.
+
+```bash
+python scripts/cnn-adapter/predict_universal.py \
+  --checkpoint results/universal/best.pt \
+  --base-checkpoint third_party/ViPT/models/ViPT_deep_rgbt.pth \
+  --vis-dir /data/vis/val --sample-submission data/sample_submission.csv \
+  --allow-partial --output-dir results/universal-predictions
+```
+
+Prediction accepts GT or initialization rectangles. Labeled sequences produce per-sensor and overall metrics; a partial submission is for local checks only. Point each sensor option at HSI mosaic data for that sensor.
+
 ## Inference
 
 Run with the saved adapter checkpoint. For labeled test data, the first GT box initializes tracking; later boxes are only used for metrics:

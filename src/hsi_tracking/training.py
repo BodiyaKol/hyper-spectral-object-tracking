@@ -3,19 +3,45 @@
 from __future__ import annotations
 
 import json
+import math
+import random
+import time
 from pathlib import Path
 
 import numpy as np
 import torch
 from torch.nn import functional as F
-from torch.utils.data import DataLoader, Dataset
+from torch.utils.data import DataLoader, Dataset, Sampler
 
 from hsi_tracking.data.dataset import HSI_EXTENSIONS, load_hsi_sequence
+from hsi_tracking.data.x2cube import get_sensor_spec
 from hsi_tracking.models.tracker import build_hsi_adapted_vipt, resolve_device
 
 # ViPT's own search-region augmentation (experiments/vipt/deep_rgbt.yaml).
 DEFAULT_CENTER_JITTER = 3.0
 DEFAULT_SCALE_JITTER = 0.25
+DEFAULT_MAX_FRAME_GAP_BY_SENSOR = {"VIS": 23, "NIR": 11, "RedNIR": 22}
+DEFAULT_JITTER_BY_SENSOR = {"VIS": (3.0, 0.25), "NIR": (3.0, 0.3), "RedNIR": (3.0, 0.25)}
+
+
+def estimate_sequence_input_scale(sequence_or_array, percentile: float = 99.5) -> float:
+    values = np.asarray(
+        sequence_or_array if isinstance(sequence_or_array, np.ndarray)
+        else sequence_or_array.load_mosaic(0)
+    )
+    valid = values[(values != 65535) & np.isfinite(values)]
+    return max(float(np.percentile(valid, percentile)), 1.0) if valid.size else 1.0
+
+
+def clip_bbox_to_frame(box, width: int, height: int) -> tuple[float, float, float, float] | None:
+    if box is None or len(box) != 4 or not all(np.isfinite(value) for value in box):
+        return None
+    x, y, box_width, box_height = map(float, box)
+    left, top = max(0.0, x), max(0.0, y)
+    right, bottom = min(float(width), x + box_width), min(float(height), y + box_height)
+    if right <= left or bottom <= top:
+        return None
+    return left, top, right - left, bottom - top
 
 
 def _valid_box(box):
@@ -56,23 +82,38 @@ class HSIFramePairDataset(Dataset):
 
     def __init__(
         self,
-        sequence_dirs,
-        sensor,
-        template_size,
-        search_size,
-        template_factor,
-        search_factor,
+        sequence_dirs=None,
+        sensor=None,
+        template_size=None,
+        search_size=None,
+        template_factor=None,
+        search_factor=None,
         center_jitter=DEFAULT_CENTER_JITTER,
         scale_jitter=DEFAULT_SCALE_JITTER,
         max_frame_gap=1,
+        jitter_by_sensor=None,
+        per_video_scale=False,
+        return_meta=False,
+        sequence_items=None,
     ):
         from lib.train.data.processing_utils import sample_target, transform_image_to_crop
 
-        if max_frame_gap < 1:
+        if max_frame_gap == "auto":
+            max_frame_gap = DEFAULT_MAX_FRAME_GAP_BY_SENSOR
+        if isinstance(max_frame_gap, dict):
+            if any(value < 1 for value in max_frame_gap.values()):
+                raise ValueError("max_frame_gap must be at least 1")
+        elif not isinstance(max_frame_gap, int) or max_frame_gap < 1:
             raise ValueError("max_frame_gap must be at least 1")
         if center_jitter < 0 or scale_jitter < 0:
             raise ValueError("Jitter factors must be non-negative")
 
+        if sequence_items is not None:
+            if sequence_dirs is not None or sensor is not None:
+                raise ValueError("Pass sequence_items or sequence_dirs with sensor, not both")
+            sequence_dirs = sequence_items
+        if sequence_dirs is None:
+            raise ValueError("Training sequences are required")
         self.sample_target = sample_target
         self.transform_image_to_crop = transform_image_to_crop
         self.sensor = sensor
@@ -82,17 +123,54 @@ class HSIFramePairDataset(Dataset):
         self.search_factor = search_factor
         self.center_jitter = float(center_jitter)
         self.scale_jitter = float(scale_jitter)
-        self.max_frame_gap = int(max_frame_gap)
+        self.max_frame_gap = max_frame_gap
+        self.jitter_by_sensor = jitter_by_sensor or {}
+        self.return_meta = return_meta
         self.sequences = []
         self.valid = []
         self.pairs = []
+        self.sequence_sensors = []
+        self.original_indices = []
+        self.sequence_gaps = []
+        self.sequence_scales = []
 
-        for sequence_dir in sequence_dirs:
-            sequence = load_hsi_sequence(sequence_dir, sensor)
+        for item in sequence_dirs:
+            sequence_dir, sequence_sensor = (item, sensor) if sensor is not None else item
+            sequence_dir = Path(sequence_dir)
+            sequence_sensor = get_sensor_spec(sequence_sensor).name
+            sequence = load_hsi_sequence(sequence_dir, sequence_sensor)
             if sequence.annotation_kind != "groundtruth":
                 raise ValueError(f"Training needs groundtruth_rect.txt: {sequence_dir}")
+            meta_path = sequence_dir / "meta.json"
+            meta = json.loads(meta_path.read_text(encoding="utf-8")) if meta_path.is_file() else {}
+            width, height = meta.get("frame_width"), meta.get("frame_height")
+            if not width or not height:
+                mosaic_height, mosaic_width = sequence.load_mosaic(0).shape[:2]
+                block_size = get_sensor_spec(sequence_sensor).block_size
+                width, height = mosaic_width // block_size, mosaic_height // block_size
+            sequence.boxes = [clip_bbox_to_frame(box, width, height) for box in sequence.boxes]
+            index_path = sequence_dir / "frame_index.txt"
+            indices = (
+                [
+                    int(line) for line in index_path.read_text(encoding="utf-8").splitlines()
+                    if line.strip()
+                ]
+                if index_path.is_file() else list(range(len(sequence)))
+            )
+            if len(indices) != len(sequence) or any(
+                indices[index - 1] >= indices[index] for index in range(1, len(indices))
+            ):
+                raise ValueError(f"Invalid frame_index.txt for {sequence_dir}")
             sequence_index = len(self.sequences)
             self.sequences.append(sequence)
+            self.sequence_sensors.append(sequence_sensor)
+            self.original_indices.append(indices)
+            self.sequence_gaps.append(
+                max_frame_gap[sequence_sensor] if isinstance(max_frame_gap, dict) else max_frame_gap
+            )
+            self.sequence_scales.append(
+                estimate_sequence_input_scale(sequence) if per_video_scale else 1.0
+            )
             valid = [_valid_box(box) for box in sequence.boxes]
             self.valid.append(valid)
             for frame_index in range(len(sequence) - 1):
@@ -104,8 +182,15 @@ class HSIFramePairDataset(Dataset):
 
     def _search_candidates(self, sequence_index, template_index):
         valid = self.valid[sequence_index]
-        last = min(len(valid) - 1, template_index + self.max_frame_gap)
-        return [index for index in range(template_index + 1, last + 1) if valid[index]]
+        indices = self.original_indices[sequence_index]
+        gap = self.sequence_gaps[sequence_index]
+        candidates = []
+        for index in range(template_index + 1, len(valid)):
+            if indices[index] - indices[template_index] > gap:
+                break
+            if valid[index]:
+                candidates.append(index)
+        return candidates
 
     def __len__(self):
         return len(self.pairs)
@@ -124,8 +209,12 @@ class HSIFramePairDataset(Dataset):
         template_box = [float(value) for value in sequence.boxes[template_index]]
         search_box = [float(value) for value in sequence.boxes[search_index]]
 
-        if self.center_jitter > 0 or self.scale_jitter > 0:
-            crop_box = jitter_box(search_box, self.center_jitter, self.scale_jitter)
+        sequence_sensor = self.sequence_sensors[sequence_index]
+        center_jitter, scale_jitter = self.jitter_by_sensor.get(
+            sequence_sensor, (self.center_jitter, self.scale_jitter)
+        )
+        if center_jitter > 0 or scale_jitter > 0:
+            crop_box = jitter_box(search_box, center_jitter, scale_jitter)
         else:
             crop_box = template_box
 
@@ -148,7 +237,10 @@ class HSIFramePairDataset(Dataset):
             torch.tensor([self.search_size, self.search_size], dtype=torch.float32),
             normalize=True,
         )
-        return self._to_chw(template_crop), self._to_chw(search_crop), target_xywh
+        result = self._to_chw(template_crop), self._to_chw(search_crop), target_xywh
+        if self.return_meta:
+            return (*result, sequence_sensor, self.sequence_scales[sequence_index])
+        return result
 
 
 def estimate_input_scale(sequences, frames_per_sequence=3, percentile=99.5):
@@ -165,10 +257,55 @@ def estimate_input_scale(sequences, frames_per_sequence=3, percentile=99.5):
         count = min(frames_per_sequence, len(sequence))
         for index in np.linspace(0, len(sequence) - 1, count, dtype=int):
             mosaic = sequence.load_mosaic(int(index))
-            samples.append(np.asarray(mosaic[::4, ::4], dtype=np.float32).ravel())
+            values = np.asarray(mosaic[::4, ::4], dtype=np.float32).ravel()
+            samples.append(values[(values != 65535) & np.isfinite(values)])
     if not samples:
         raise ValueError("Cannot estimate input scale: no frames")
-    return max(float(np.percentile(np.concatenate(samples), percentile)), 1.0)
+    values = np.concatenate(samples)
+    return max(float(np.percentile(values, percentile)), 1.0) if values.size else 1.0
+
+
+class SensorGroupedBatchSampler(Sampler):
+    """Produce sensor-homogeneous batches, optionally oversampling smaller sensors."""
+
+    def __init__(self, dataset, batch_size, balance=True, seed=42):
+        if batch_size < 1:
+            raise ValueError("batch_size must be positive")
+        self.batch_size = batch_size
+        self.balance = balance
+        self.seed = seed
+        self.epoch = 0
+        self.groups = {}
+        for index, (sequence_index, _) in enumerate(dataset.pairs):
+            sensor = dataset.sequence_sensors[sequence_index]
+            self.groups.setdefault(sensor, []).append(index)
+        if not self.groups:
+            raise ValueError("No frame pairs to sample")
+
+    def set_epoch(self, epoch):
+        self.epoch = epoch
+
+    def __iter__(self):
+        rng = random.Random(self.seed + self.epoch)
+        target = max(map(len, self.groups.values())) if self.balance else None
+        batches = []
+        for indices in self.groups.values():
+            chosen = list(indices)
+            rng.shuffle(chosen)
+            if target is not None:
+                chosen.extend(rng.choices(indices, k=target - len(chosen)))
+            batches.extend(
+                chosen[start:start + self.batch_size]
+                for start in range(0, len(chosen), self.batch_size)
+            )
+        rng.shuffle(batches)
+        yield from batches
+
+    def __len__(self):
+        target = max(map(len, self.groups.values())) if self.balance else None
+        return sum(
+            math.ceil((target or len(group)) / self.batch_size) for group in self.groups.values()
+        )
 
 
 def resolve_input_scale(input_scale, sequences):
@@ -425,4 +562,229 @@ def train_hsi_adapters(
     (output_dir / "training_history.json").write_text(
         json.dumps(history, indent=2), encoding="utf-8"
     )
+    return history
+
+
+def track_sequences(model, cfg, sequence_items, device, auto_scale=True):
+    """Track sequences and aggregate frame-weighted metrics for labeled frames."""
+    from hsi_tracking.evaluation import calculate_auc, calculate_dp20, calculate_iou
+    from hsi_tracking.models.tracker import HSISequenceTracker
+
+    predictions = {}
+    labeled = {}
+    for sequence_dir, sensor in sequence_items:
+        sensor = get_sensor_spec(sensor).name
+        sequence = load_hsi_sequence(sequence_dir, sensor)
+        video_id = f"{sensor.lower()}-{Path(sequence_dir).name}"
+        if video_id in predictions:
+            raise ValueError(f"Duplicate video ID: {video_id}")
+        first_cube = sequence.load_cube(0)
+        height, width = first_cube.shape[:2]
+        initial_box = (
+            clip_bbox_to_frame(sequence.boxes[0], width, height) if sequence.boxes else None
+        )
+        if initial_box is None:
+            raise ValueError(f"Valid initial box required: {sequence_dir}")
+        tracker = HSISequenceTracker(
+            model, cfg, device=device, sensor=sensor, auto_scale=auto_scale
+        )
+        tracker.initialize(first_cube, initial_box)
+        boxes = [list(initial_box)]
+        boxes.extend(
+            tracker.track(sequence.load_cube(index))["target_bbox"]
+            for index in range(1, len(sequence))
+        )
+        predictions[video_id] = boxes
+        if sequence.annotation_kind == "groundtruth":
+            ground_truth, predicted = labeled.setdefault(sensor, ([], []))
+            for gt_box, pred_box in zip(sequence.boxes, boxes):
+                clipped = clip_bbox_to_frame(gt_box, width, height)
+                if clipped is not None:
+                    ground_truth.append(clipped)
+                    predicted.append(pred_box)
+
+    def metrics(ground_truth, predicted):
+        return {
+            "AUC": calculate_auc(ground_truth, predicted),
+            "DP@20": calculate_dp20(ground_truth, predicted),
+            "mean_IoU": float(
+                np.mean([calculate_iou(gt, pred) for gt, pred in zip(ground_truth, predicted)])
+            ),
+            "frames": len(ground_truth),
+        }
+
+    by_sensor = {sensor: metrics(gt, pred) for sensor, (gt, pred) in labeled.items() if gt}
+    all_gt = [box for gt, _ in labeled.values() for box in gt]
+    all_pred = [box for _, pred in labeled.values() for box in pred]
+    return predictions, {
+        "per_sensor": by_sensor,
+        "overall": metrics(all_gt, all_pred) if all_gt else None,
+    }
+
+
+def evaluate_sequences(model, cfg, val_items, device, auto_scale=True):
+    _, metrics = track_sequences(model, cfg, val_items, device, auto_scale=auto_scale)
+    return metrics
+
+
+def train_universal(
+    sequence_items,
+    base_checkpoint,
+    output_dir,
+    val_items=None,
+    vipt_root=None,
+    epochs=1,
+    batch_size=1,
+    learning_rate=1e-4,
+    max_hours=None,
+    max_steps=0,
+    num_workers=0,
+    device="auto",
+    resume=None,
+    seed=42,
+):
+    """Train shared adapters across homogeneous sensor batches."""
+    if epochs < 1 or batch_size < 1 or learning_rate <= 0 or max_steps < 0:
+        raise ValueError("Invalid training parameters")
+    if max_hours is not None and max_hours <= 0:
+        raise ValueError("max_hours must be positive")
+    started = time.monotonic()
+    device = resolve_device(device)
+    builder_kwargs = {"sensor": None, "checkpoint": base_checkpoint, "device": device}
+    if vipt_root is not None:
+        builder_kwargs["vipt_root"] = vipt_root
+    model, cfg = build_hsi_adapted_vipt(**builder_kwargs)
+    from lib.utils.focal_loss import FocalLoss
+
+    dataset = HSIFramePairDataset(
+        sequence_items,
+        template_size=cfg.DATA.TEMPLATE.SIZE,
+        search_size=cfg.DATA.SEARCH.SIZE,
+        template_factor=cfg.DATA.TEMPLATE.FACTOR,
+        search_factor=cfg.DATA.SEARCH.FACTOR,
+        max_frame_gap="auto",
+        jitter_by_sensor=DEFAULT_JITTER_BY_SENSOR,
+        per_video_scale=True,
+        return_meta=True,
+    )
+    sampler = SensorGroupedBatchSampler(dataset, batch_size=batch_size, seed=seed)
+    loader = DataLoader(dataset, batch_sampler=sampler, num_workers=num_workers)
+    optimizer = torch.optim.AdamW(model.trainable_parameters(), lr=learning_rate)
+    focal_loss = FocalLoss()
+    output_dir = Path(output_dir)
+    output_dir.mkdir(parents=True, exist_ok=True)
+    history = []
+    start_epoch, skip_batches, global_step = 0, 0, 0
+    best_score = None
+    if resume:
+        state = model.load_adapters(resume)
+        optimizer.load_state_dict(state["optimizer"])
+        history = state.get("history", [])
+        start_epoch = state["epoch"]
+        skip_batches = state.get("batch_in_epoch", 0)
+        global_step = state.get("global_step", 0)
+        best_score = state.get("best_score")
+
+    for epoch in range(start_epoch, epochs):
+        model.train()
+        sampler.set_epoch(epoch)
+        losses_in_epoch = []
+        batches_done = 0
+        stopped = False
+        for batch_index, (template, search, target, sensors, scales) in enumerate(loader):
+            batches_done = batch_index + 1
+            if epoch == start_epoch and batch_index < skip_batches:
+                continue
+            if (max_steps and global_step >= max_steps) or (
+                max_hours is not None and time.monotonic() - started >= max_hours * 3600
+            ):
+                batches_done = batch_index
+                stopped = True
+                break
+            if len(set(sensors)) != 1:
+                raise ValueError("A batch contains multiple sensors")
+            optimizer.zero_grad()
+            outputs = model(
+                template.to(device), search.to(device),
+                sensor=sensors[0], input_scale=scales.to(device),
+            )
+            parts = tracking_losses(
+                outputs, target.to(device), focal_loss,
+                cfg.DATA.SEARCH.SIZE, cfg.MODEL.BACKBONE.STRIDE,
+            )
+            loss = 2 * parts["giou"] + 5 * parts["l1"] + parts["focal"]
+            if not torch.isfinite(loss):
+                raise FloatingPointError(f"Non-finite training loss at step {global_step + 1}")
+            loss.backward()
+            torch.nn.utils.clip_grad_norm_(model.trainable_parameters(), 0.1)
+            optimizer.step()
+            global_step += 1
+            losses_in_epoch.append(float(loss.detach().cpu()))
+            if (max_steps and global_step >= max_steps) or (
+                max_hours is not None and time.monotonic() - started >= max_hours * 3600
+            ):
+                stopped = True
+                break
+
+        if not losses_in_epoch:
+            if stopped:
+                state = {
+                    "sensor": None,
+                    "input_scale": model.input_scale,
+                    "projector": model.projector.state_dict(),
+                    "prompt_adapter": model.prompt_adapter.state_dict(),
+                    "optimizer": optimizer.state_dict(),
+                    "epoch": epoch,
+                    "batch_in_epoch": batches_done,
+                    "global_step": global_step,
+                    "history": history,
+                    "best_score": best_score,
+                }
+                torch.save(state, str(output_dir / "latest.pt"))
+                (output_dir / "training_history.json").write_text(
+                    json.dumps(history, indent=2), encoding="utf-8"
+                )
+            break
+        epoch_complete = batches_done >= len(loader)
+        has_time = max_hours is None or time.monotonic() - started < max_hours * 3600
+        validation = (
+            evaluate_sequences(model, cfg, val_items, device)
+            if val_items and epoch_complete and has_time else None
+        )
+        mean_loss = float(np.mean(losses_in_epoch))
+        record = {
+            "epoch": epoch + 1,
+            "steps": len(losses_in_epoch),
+            "global_step": global_step,
+            "mean_loss": mean_loss,
+            "complete": epoch_complete,
+            "validation": validation,
+        }
+        history.append(record)
+        score = validation["overall"]["AUC"] if validation and validation["overall"] else -mean_loss
+        improved = (not val_items or validation is not None) and (
+            best_score is None or score > best_score
+        )
+        if improved:
+            best_score = score
+        state = {
+            "sensor": None,
+            "input_scale": model.input_scale,
+            "projector": model.projector.state_dict(),
+            "prompt_adapter": model.prompt_adapter.state_dict(),
+            "optimizer": optimizer.state_dict(),
+            "epoch": epoch + 1 if epoch_complete else epoch,
+            "batch_in_epoch": 0 if epoch_complete else batches_done,
+            "global_step": global_step,
+            "history": history,
+            "best_score": best_score,
+        }
+        torch.save(state, str(output_dir / "latest.pt"))
+        if improved:
+            torch.save(state, str(output_dir / "best.pt"))
+        (output_dir / "training_history.json").write_text(
+            json.dumps(history, indent=2), encoding="utf-8"
+        )
+        if stopped:
+            break
     return history
