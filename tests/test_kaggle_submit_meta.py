@@ -125,13 +125,13 @@ def test_setup_rclone_uses_mounted_config(tmp_path, kernel, monkeypatch):
     inputs = tmp_path / "input"
     source = inputs / "config" / "rclone.conf"
     source.parent.mkdir(parents=True)
-    source.write_text("[gdrive]\ntype = drive\n", encoding="utf-8")
+    source.write_text("[gdrive]\ntype = drive\nteam_drive = 0A123456789\n", encoding="utf-8")
     monkeypatch.setattr(kernel, "INPUT_ROOT", inputs)
     monkeypatch.setattr(kernel.shutil, "which", lambda program: "/usr/bin/rclone")
     monkeypatch.setenv("HOME", str(tmp_path / "home"))
     monkeypatch.setenv("RCLONE_CONF", '{"refresh_token":"ignored-token"}')
     destination = kernel.setup_rclone()
-    assert destination.read_text(encoding="utf-8") == source.read_text(encoding="utf-8")
+    assert destination.read_text(encoding="utf-8") == "[gdrive]\ntype = drive\n"
     assert destination.stat().st_mode & 0o777 == 0o600
 
 
@@ -215,15 +215,15 @@ def test_setup_rclone_preserves_custom_oauth_config(
             sys.modules, "kaggle_secrets", SimpleNamespace(UserSecretsClient=lambda: client)
         )
     config = kernel.setup_rclone().read_text(encoding="utf-8")
-    assert "scope = drive.readonly\n" in config
+    assert "scope = drive\n" in config
     assert "client_id = custom-id\n" in config
     assert "client_secret = custom-secret\n" in config
     assert "team_drive =" not in config
     assert f"token = {json.dumps(token, separators=(',', ':'))}\n" in config
     output = capsys.readouterr().out
-    assert "type = drive\nscope = drive.readonly\nclient_id = custom-id" in output
-    assert "has_client_secret=True\nhas_token=True" in output
-    assert "custom-secret" not in output
+    assert "type = drive\nscope = drive\nhas_client_id=True" in output
+    assert "has_client_secret=True\nhas_team_drive=False" in output
+    assert "custom-id" not in output and "custom-secret" not in output
     assert "refresh-value" not in output
 
 
@@ -261,8 +261,28 @@ def test_setup_rclone_omits_empty_team_drive_before_client_id(
     assert "client_id = my-id\n" in config
     assert "client_secret = my-sec\n" in config
     output = capsys.readouterr().out
-    assert "client_id = my-id" in output
+    assert "has_client_id=True" in output
     assert "my-sec" not in output and '"refresh_token"' not in output
+
+
+def test_setup_rclone_parses_token_before_empty_team_drive(tmp_path, kernel, monkeypatch, capsys):
+    monkeypatch.setattr(kernel, "INPUT_ROOT", tmp_path / "input")
+    monkeypatch.setattr(kernel.shutil, "which", lambda program: "/usr/bin/rclone")
+    monkeypatch.setenv("HOME", str(tmp_path / "home"))
+    monkeypatch.setenv(
+        "RCLONE_CONF",
+        '[gdrive] type = drive scope = drive token = {"refresh_token":"tok"} '
+        'team_drive =  client_id = my-id client_secret = my-sec',
+    )
+    config = kernel.setup_rclone().read_text(encoding="utf-8")
+    assert config == (
+        '[gdrive]\ntype = drive\nscope = drive\nclient_id = my-id\n'
+        'client_secret = my-sec\ntoken = {"refresh_token":"tok"}\n'
+    )
+    output = capsys.readouterr().out
+    assert "type = drive\nscope = drive" in output
+    assert "has_client_id=True\nhas_client_secret=True\nhas_team_drive=False" in output
+    assert "my-id" not in output and "my-sec" not in output and "tok" not in output
 
 
 @pytest.mark.parametrize("value", ["client_id", "scope", "short", "not/valid-id", "0A123456789"])
@@ -303,14 +323,13 @@ def test_setup_rclone_accepts_bare_token_and_oauth_fallbacks(
             sys.modules, "kaggle_secrets", SimpleNamespace(UserSecretsClient=lambda: client)
         )
     config = kernel.setup_rclone().read_text(encoding="utf-8")
-    assert "scope = drive.readonly\n" in config
+    assert "scope = drive\n" in config
     assert "client_id = fallback-id\n" in config
     assert "client_secret = fallback-secret\n" in config
     assert 'token = {"refresh_token":"refresh-value"}\n' in config
     output = capsys.readouterr().out
-    assert "client_id = fallback-id" in output
-    assert "has_client_secret=True\nhas_token=True" in output
-    assert "fallback-secret" not in output
+    assert "has_client_id=True\nhas_client_secret=True\nhas_team_drive=False" in output
+    assert "fallback-id" not in output and "fallback-secret" not in output
     assert "refresh-value" not in output
 
 
@@ -325,12 +344,11 @@ def test_setup_rclone_accepts_bare_token_without_custom_oauth(
         monkeypatch.delenv(name, raising=False)
     monkeypatch.setitem(sys.modules, "kaggle_secrets", None)
     config = kernel.setup_rclone().read_text(encoding="utf-8")
-    assert "scope = drive.readonly\n" in config
+    assert "scope = drive\n" in config
     assert "client_id =" not in config and "client_secret =" not in config
     assert 'token = {"refresh_token":"refresh-value"}\n' in config
     output = capsys.readouterr().out
-    assert "client_id = (not set)" in output
-    assert "has_client_secret=False\nhas_token=True" in output
+    assert "has_client_id=False\nhas_client_secret=False\nhas_team_drive=False" in output
 
 
 def test_setup_rclone_prefers_env_token_over_kaggle_config(tmp_path, kernel, monkeypatch):
