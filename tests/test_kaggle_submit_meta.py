@@ -572,28 +572,25 @@ def test_reuse_copies_valid_input_predictions_and_skips_truncated(tmp_path, kern
     assert kernel.reuse_predictions("vis-head", 3) is None  # never tracked
 
 
-def test_main_loop_reuses_predictions_instead_of_streaming(tmp_path, kernel, monkeypatch):
-    """The per-video loop must not call stream_video for a reusable video."""
-    import inspect
-
-    source = inspect.getsource(kernel.main)
-    reuse_at = source.index("reuse_predictions(video_id, n_frames)")
-    assert reuse_at < source.index("stream_video(")
-    assert "continue" in source[reuse_at : source.index("stream_video(")]
-
-
 class _Result:
     def __init__(self, returncode=0, stdout="", stderr=""):
         self.returncode, self.stdout, self.stderr = returncode, stdout, stderr
 
 
-def test_download_archive_single_transfer(tmp_path, kernel, monkeypatch):
+QUOTA = "googleapi: Error 403: The download quota for this file has been exceeded., downloadQuotaExceeded"
+
+
+def test_download_archive_tries_own_copy_then_shared_file_with_timeouts(
+    tmp_path, kernel, monkeypatch
+):
     calls = []
 
-    def fake_rclone(*args):
-        calls.append(args)
-        Path(args[2]).write_bytes(b"zip")
-        return _Result()
+    def fake_rclone(*args, timeout=None):
+        calls.append((args, timeout))
+        if args[1].startswith("gdrive:validation/"):
+            Path(args[2]).write_bytes(b"zip")
+            return _Result()
+        return _Result(3, stderr="directory not found")
 
     monkeypatch.setattr(kernel, "rclone", fake_rclone)
     destination = tmp_path / "cache" / "current.zip"
@@ -601,75 +598,163 @@ def test_download_archive_single_transfer(tmp_path, kernel, monkeypatch):
     kernel.download_archive("validation/HSI-VIS/walker1.zip", destination)
 
     assert destination.read_bytes() == b"zip"
-    assert calls == [
-        (
-            "copyto",
-            "gdrive:validation/HSI-VIS/walker1.zip",
-            destination,
-            f"--drive-root-folder-id={kernel.HOT2026_ROOT_FOLDER_ID}",
-        )
-    ]
+    (own, own_timeout), (shared, shared_timeout) = calls
+    assert own[:3] == ("copyto", f"gdrive:{kernel.TMP_REMOTE_DIR}/walker1.zip", destination)
+    assert "--drive-root-folder-id" not in " ".join(map(str, own))  # user's own Drive
+    assert shared[:3] == ("copyto", "gdrive:validation/HSI-VIS/walker1.zip", destination)
+    assert f"--drive-root-folder-id={kernel.HOT2026_ROOT_FOLDER_ID}" in shared
+    for args in (own, shared):
+        flags = " ".join(map(str, args))
+        assert "--contimeout 15s --timeout 45s --retries 2 --low-level-retries 2" in flags
+    assert own_timeout == shared_timeout == kernel.DOWNLOAD_TIMEOUT == 180
 
 
-def test_download_quota_exceeded_uses_server_side_copy_and_deletes_it(
-    tmp_path, kernel, monkeypatch
-):
-    calls = []
-    quota = "googleapi: Error 403: The download quota for this file has been exceeded., downloadQuotaExceeded"
-
-    def fake_rclone(*args):
-        calls.append(args)
-        if args[0] == "copyto" and args[1] == "gdrive:validation/HSI-VIS/headset.zip":
-            return _Result(1, stderr=quota)
-        if args[0] == "copyto" and str(args[1]).startswith(f"gdrive:{kernel.TMP_REMOTE_DIR}/"):
-            Path(args[2]).write_bytes(b"zip")
-        return _Result()
-
-    monkeypatch.setattr(kernel, "rclone", fake_rclone)
-    destination = tmp_path / "current.zip"
-
-    kernel.download_archive("validation/HSI-VIS/headset.zip", destination)
-
-    assert destination.read_bytes() == b"zip"
-    server_copy, fetch, delete = calls[1], calls[2], calls[3]
-    temporary = server_copy[2]
-    assert temporary.startswith(f"gdrive:{kernel.TMP_REMOTE_DIR}/") and temporary.endswith(".zip")
-    assert server_copy[0] == "copyto"
-    assert server_copy[1] == (
-        f"gdrive,root_folder_id={kernel.HOT2026_ROOT_FOLDER_ID}:validation/HSI-VIS/headset.zip"
-    )
-    assert "--drive-server-side-across-configs" in server_copy
-    assert fetch == ("copyto", temporary, destination)  # own Drive: no root override
-    assert delete == ("deletefile", temporary)
-
-
-def test_temporary_copy_is_deleted_even_when_download_fails(tmp_path, kernel, monkeypatch):
-    calls = []
-
-    def fake_rclone(*args):
-        calls.append(args)
-        if args[0] == "copyto" and args[1].startswith("gdrive:validation/"):
-            return _Result(1, stderr="downloadQuotaExceeded")
-        if args[0] == "copyto" and str(args[1]).startswith(f"gdrive:{kernel.TMP_REMOTE_DIR}/"):
-            return _Result(1, stderr="network error")
-        return _Result()
-
-    monkeypatch.setattr(kernel, "rclone", fake_rclone)
-
-    with pytest.raises(RuntimeError, match="temporary copy"):
-        kernel.download_archive("validation/HSI-VIS/headset.zip", tmp_path / "current.zip")
-    assert calls[-1][0] == "deletefile"
-
-
-def test_other_download_errors_do_not_use_the_fallback(tmp_path, kernel, monkeypatch):
+def test_download_archive_fails_fast_on_quota(tmp_path, kernel, monkeypatch):
     calls = []
     monkeypatch.setattr(
-        kernel, "rclone", lambda *args: calls.append(args) or _Result(1, stderr="not found")
+        kernel, "rclone", lambda *args, timeout=None: calls.append(args) or _Result(1, stderr=QUOTA)
     )
 
-    with pytest.raises(RuntimeError, match="copyto failed"):
-        kernel.download_archive("validation/HSI-VIS/x.zip", tmp_path / "current.zip")
-    assert len(calls) == 1
+    with pytest.raises(kernel.ArchiveDownloadError, match="downloadQuotaExceeded"):
+        kernel.download_archive("validation/HSI-VIS/headset.zip", tmp_path / "current.zip")
+    assert len(calls) == 2  # own copy + shared file, no server-side copy
+    assert not any("server-side" in " ".join(map(str, args)) for args in calls)
+
+
+def _zip_sources(*video_ids):
+    return {
+        video_id: {
+            "hsi": {
+                "kind": "zip",
+                "remote_path": f"validation/HSI-VIS/{video_id.split('-', 1)[1]}.zip",
+            }
+        }
+        for video_id in video_ids
+    }
+
+
+def _sample(path, counts):
+    lines = ["ID,x,y,width,height"]
+    for video_id, count in counts.items():
+        lines += [f"{video_id}_{frame},0,0,0,0" for frame in range(1, count + 1)]
+    path.write_text("\n".join(lines) + "\n", encoding="utf-8")
+    return path
+
+
+def test_failed_video_is_skipped_and_submission_stays_valid(tmp_path, kernel, monkeypatch):
+    counts = {"vis-headset": 3, "vis-herbs1": 2}
+    monkeypatch.setattr(kernel, "INPUT_ROOT", tmp_path / "input")
+    monkeypatch.setattr(kernel, "WORKING_ROOT", tmp_path / "working")
+    monkeypatch.setattr(kernel, "CACHE_DIR", tmp_path / "cache")
+    repo = tmp_path / "repo"
+    monkeypatch.setattr(kernel, "REPO_ROOT", repo)
+    init = repo / "results" / "inventory" / "gt" / "validation" / "HSI-VIS" / "headset.txt"
+    init.parent.mkdir(parents=True)
+    init.write_text("50\t60\t10\t20\n", encoding="utf-8")
+
+    def fake_rclone(*args, timeout=None):
+        if "headset" in args[1]:
+            return _Result(1, stderr=QUOTA)
+        Path(args[2]).write_bytes(b"zip")
+        return _Result()
+
+    streamed = []
+
+    def fake_stream(remote, rows, video_id, n_frames, model, cfg):
+        streamed.append(video_id)
+        return [[5.0, 5.0, 4.0, 4.0]] * n_frames, [5.0, 5.0, 4.0, 4.0], (100, 50)
+
+    monkeypatch.setattr(kernel, "rclone", fake_rclone)
+    monkeypatch.setattr(kernel, "stream_video", fake_stream)
+    report = {"video_count": 0}
+    predictions_dir = tmp_path / "working" / "predictions"
+
+    predictions, init_rects, sizes = kernel.track_videos(
+        counts, _zip_sources(*counts), None, None, None, report, predictions_dir
+    )
+
+    assert streamed == ["vis-herbs1"]
+    assert report["skipped_videos"] == ["vis-headset"]
+    assert not (predictions_dir / "vis-headset.txt").exists()  # no fake predictions
+    assert (predictions_dir / "vis-herbs1.txt").is_file()
+    assert not list((tmp_path / "cache").glob("*.zip"))  # archive cleaned up
+
+    sample = _sample(tmp_path / "sample.csv", counts)
+    out = tmp_path / "working" / "submission.csv"
+    checks = kernel.build_submission(counts, predictions, init_rects, sizes, sample, report, out)
+
+    assert all(line.startswith("PASS") for line in checks), checks
+    rows = out.read_text().splitlines()
+    assert rows[1:4] == [f"vis-headset_{frame},50.00,60.00,10.00,20.00" for frame in (1, 2, 3)]
+    assert rows[4] == "vis-herbs1_1,5.00,5.00,4.00,4.00"
+    assert report["fallback_videos"] == {"vis-headset": "init_rect"}
+    assert report["row_count"] == 5
+
+
+def test_download_timeout_skips_the_video(tmp_path, kernel, monkeypatch):
+    import subprocess
+
+    monkeypatch.setattr(kernel, "INPUT_ROOT", tmp_path / "input")
+    monkeypatch.setattr(kernel, "WORKING_ROOT", tmp_path / "working")
+    monkeypatch.setattr(kernel, "CACHE_DIR", tmp_path / "cache")
+
+    def hanging(*args, timeout=None):
+        raise subprocess.TimeoutExpired(cmd="rclone", timeout=timeout)
+
+    monkeypatch.setattr(kernel, "rclone", hanging)
+    monkeypatch.setattr(kernel, "stream_video", lambda *args: pytest.fail("must not stream"))
+    report = {}
+
+    predictions, _, _ = kernel.track_videos(
+        {"vis-walker1": 2}, _zip_sources("vis-walker1"), None, None, None, report,
+        tmp_path / "working" / "predictions",
+    )
+
+    assert predictions == {} and report["skipped_videos"] == ["vis-walker1"]
+
+
+def test_track_videos_reuses_predictions_without_streaming(tmp_path, kernel, monkeypatch):
+    monkeypatch.setattr(kernel, "INPUT_ROOT", tmp_path / "input")
+    monkeypatch.setattr(kernel, "WORKING_ROOT", tmp_path / "working")
+    _write_predictions(tmp_path / "input" / "prev" / "predictions" / "vis-cat1.txt", ["1,2,3,4"] * 2)
+    monkeypatch.setattr(kernel, "stream_video", lambda *args: pytest.fail("must not stream"))
+    monkeypatch.setattr(kernel, "rclone", lambda *args, timeout=None: pytest.fail("no download"))
+    report = {}
+
+    predictions, _, _ = kernel.track_videos(
+        {"vis-cat1": 2}, _zip_sources("vis-cat1"), None, None, None, report,
+        tmp_path / "working" / "predictions",
+    )
+
+    assert predictions == {"vis-cat1": [[1, 2, 3, 4]] * 2}
+    assert report["reused_videos"] == ["vis-cat1"]
+
+
+def test_sample_fallback_repeats_a_lone_first_box(tmp_path, kernel, monkeypatch):
+    monkeypatch.setattr(kernel, "REPO_ROOT", tmp_path / "repo")  # no init_rect files
+    sample = tmp_path / "sample.csv"
+    sample.write_text(
+        "ID,x,y,width,height\n"
+        "nir-a_1,1,2,3,4\nnir-a_2,0,0,0,0\nnir-a_3,0,0,0,0\n"
+        "nir-b_1,1,1,1,1\nnir-b_2,2,2,2,2\n",
+        encoding="utf-8",
+    )
+
+    boxes, init, source = kernel.fallback_boxes("nir-a", 3, sample)
+    assert boxes == [[1, 2, 3, 4]] * 3 and init == [1, 2, 3, 4] and source == "sample"
+    boxes, _, _ = kernel.fallback_boxes("nir-b", 2, sample)
+    assert boxes == [[1, 1, 1, 1], [2, 2, 2, 2]]  # used as-is
+
+
+def test_repo_init_rect_prefers_the_hsi_folder(tmp_path, kernel, monkeypatch):
+    monkeypatch.setattr(kernel, "REPO_ROOT", tmp_path)
+    gt = tmp_path / "results" / "inventory" / "gt" / "validation"
+    for folder, text in (("HSI-NIR-FalseColor", "9 9 9 9"), ("HSI-NIR", "1,2,3,4")):
+        (gt / folder).mkdir(parents=True)
+        (gt / folder / "bee2.txt").write_text(text + "\n", encoding="utf-8")
+
+    assert kernel.repo_init_rect("nir-bee2") == [1, 2, 3, 4]
+    assert kernel.repo_init_rect("nir-unknown") is None
 
 
 def test_cached_archive_reader_reads_local_file_and_falls_back(tmp_path, kernel):

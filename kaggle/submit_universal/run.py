@@ -11,10 +11,9 @@ import subprocess
 import sys
 import time
 import traceback
-import uuid
 import zipfile
 from collections import defaultdict
-from pathlib import Path
+from pathlib import Path, PurePosixPath
 
 REPO_URL = "https://github.com/BodiyaKol/hyper-spectral-object-tracking.git"
 REPO_BRANCH = "CNN-adapter+conversion+model-final"
@@ -32,6 +31,12 @@ SAMPLE_NAMES = ("sample_submission.csv", "sample_submisson.csv")
 CACHE_DIR = Path("/tmp/hot2026_cache")
 TMP_REMOTE_DIR = "_hot2026_tmp"
 QUOTA_MARKERS = ("downloadquotaexceeded", "download quota")
+# No single archive download may hang the run: rclone gives up quickly and the
+# whole subprocess is killed after DOWNLOAD_TIMEOUT seconds.
+DOWNLOAD_TIMEOUT = 180
+RCLONE_FAST_FLAGS = (
+    "--contimeout", "15s", "--timeout", "45s", "--retries", "2", "--low-level-retries", "2",
+)
 RCLONE_OPTION_NAMES = {
     "type", "scope", "client_id", "client_secret", "token", "team_drive", "root_folder_id",
 }
@@ -345,11 +350,23 @@ def reuse_predictions(video_id: str, n_frames: int) -> list[list[float]] | None:
     return None
 
 
-def rclone(*args) -> subprocess.CompletedProcess:
-    """Run rclone, echoing the command and its output; never raises on failure."""
+class ArchiveDownloadError(OSError):
+    """An archive could not be downloaded (quota exceeded, not found, ...)."""
+
+
+def rclone(*args, timeout=None) -> subprocess.CompletedProcess:
+    """Run rclone, echoing the command and its output.
+
+    Never raises on a failed exit code; raises subprocess.TimeoutExpired after
+    ``timeout`` seconds.
+    """
     print("Running: rclone", " ".join(str(arg) for arg in args), flush=True)
     result = subprocess.run(
-        ["rclone", *(str(arg) for arg in args)], capture_output=True, text=True, check=False
+        ["rclone", *(str(arg) for arg in args)],
+        capture_output=True,
+        text=True,
+        check=False,
+        timeout=timeout,
     )
     output = (result.stdout + result.stderr).strip()
     if output:
@@ -358,43 +375,36 @@ def rclone(*args) -> subprocess.CompletedProcess:
 
 
 def download_archive(remote_path: str, destination: Path) -> None:
-    """Download one Drive archive with a single transfer.
+    """Download one Drive archive with a single transfer, failing fast.
 
     Reading hundreds of byte ranges of a shared file counts as hundreds of
-    downloads and trips Google's per-file ``downloadQuotaExceeded``. One whole
-    download is far cheaper. If the quota is already exceeded, the file is
-    first copied server-side into the user's own Drive (a new file with its own
-    quota), downloaded from there, and the temporary copy is deleted.
+    downloads and trips Google's per-file ``downloadQuotaExceeded``; one whole
+    download is far cheaper. A copy the user placed in their own Drive at
+    ``_hot2026_tmp/<archive name>`` is tried first, then the shared HOT2026
+    file. Every attempt uses short rclone timeouts and is killed after
+    DOWNLOAD_TIMEOUT seconds (subprocess.TimeoutExpired). Raises
+    ArchiveDownloadError when no source works.
     """
     destination.parent.mkdir(parents=True, exist_ok=True)
     destination.unlink(missing_ok=True)
-    root = f"--drive-root-folder-id={HOT2026_ROOT_FOLDER_ID}"
-    result = rclone("copyto", f"gdrive:{remote_path}", destination, root)
-    if result.returncode == 0 and destination.is_file():
-        return
-    output = (result.stdout + result.stderr).lower()
-    if not any(marker in output for marker in QUOTA_MARKERS):
-        raise RuntimeError(f"rclone copyto failed for {remote_path} (exit {result.returncode})")
-    temporary = f"gdrive:{TMP_REMOTE_DIR}/{uuid.uuid4().hex}.zip"
-    print(f"Download quota exceeded for {remote_path}; copying via {temporary}", flush=True)
-    try:
-        # Source keeps the HOT2026 root via a connection-string option; the
-        # destination is the user's own My Drive (no root override).
-        copied = rclone(
-            "copyto",
-            f"gdrive,root_folder_id={HOT2026_ROOT_FOLDER_ID}:{remote_path}",
-            temporary,
-            "--drive-server-side-across-configs",
+    attempts = (
+        (f"gdrive:{TMP_REMOTE_DIR}/{PurePosixPath(remote_path).name}", ()),
+        (f"gdrive:{remote_path}", (f"--drive-root-folder-id={HOT2026_ROOT_FOLDER_ID}",)),
+    )
+    errors = []
+    for source, extra in attempts:
+        result = rclone(
+            "copyto", source, destination, *extra, *RCLONE_FAST_FLAGS, timeout=DOWNLOAD_TIMEOUT
         )
-        if copied.returncode != 0:
-            raise RuntimeError(f"Server-side copy of {remote_path} failed")
-        fetched = rclone("copyto", temporary, destination)
-        if fetched.returncode != 0 or not destination.is_file():
-            raise RuntimeError(f"Download of the temporary copy {temporary} failed")
-    finally:
-        deleted = rclone("deletefile", temporary)
-        if deleted.returncode != 0:
-            print(f"Could not delete {temporary}; remove it from your Drive", flush=True)
+        if result.returncode == 0 and destination.is_file():
+            print(f"Downloaded {remote_path} from {source}", flush=True)
+            return
+        destination.unlink(missing_ok=True)
+        output = (result.stdout + result.stderr).strip()
+        quota = any(marker in output.lower() for marker in QUOTA_MARKERS)
+        reason = "downloadQuotaExceeded" if quota else f"exit {result.returncode}"
+        errors.append(f"{source}: {reason}")
+    raise ArchiveDownloadError(f"Could not download {remote_path}: {'; '.join(errors)}")
 
 
 class CachedArchiveReader:
@@ -411,6 +421,160 @@ class CachedArchiveReader:
         with local.open("rb") as file:
             file.seek(offset)
             return file.read(count)
+
+
+def repo_init_rect(video_id: str) -> list[float] | None:
+    """The video's init_rect from the repository (results/inventory/gt/<split>/HSI-<sensor>*/)."""
+    from hsi_tracking.submission import split_video_id
+
+    sensor, sequence = split_video_id(video_id)
+    gt_root = REPO_ROOT / "results" / "inventory" / "gt"
+    for split in ("validation", "ranking"):
+        folders = sorted((gt_root / split).glob(f"HSI-{sensor}*")) if (gt_root / split).is_dir() else []
+        # HSI-NIR must not pick up HSI-NIR-FalseColor first, and NIR not RedNIR.
+        folders.sort(key=lambda folder: folder.name != f"HSI-{sensor}")
+        for folder in folders:
+            path = folder / f"{sequence}.txt"
+            if not path.is_file():
+                continue
+            lines = [line for line in path.read_text(encoding="utf-8").splitlines() if line.strip()]
+            boxes = read_prediction_lines(lines[:1])
+            if boxes and boxes[0][2] > 0 and boxes[0][3] > 0:
+                return boxes[0]
+    return None
+
+
+def read_prediction_lines(lines) -> list[list[float]] | None:
+    boxes = []
+    for line in lines:
+        parts = [part for part in re.split(r"[,\s]+", line.strip()) if part]
+        try:
+            box = [float(part) for part in parts]
+        except ValueError:
+            return None
+        if len(box) != 4 or not all(math.isfinite(value) for value in box):
+            return None
+        boxes.append(box)
+    return boxes
+
+
+def sample_boxes(video_id: str, n_frames: int, sample_path) -> list[list[float]]:
+    """The video's boxes from sample_submission.csv, in frame order.
+
+    If frame 1 has a non-zero box and every later frame is zero, frame 1 is
+    repeated on all frames; otherwise the sample boxes are used as they are.
+    """
+    import csv
+
+    from hsi_tracking.submission import split_row_id
+
+    rows = {}
+    with Path(sample_path).open(encoding="utf-8-sig", newline="") as file:
+        for row in csv.DictReader(file):
+            video, frame = split_row_id(row["ID"])
+            if video == video_id:
+                rows[frame] = [float(row[key]) for key in ("x", "y", "width", "height")]
+    boxes = [rows.get(frame, [0.0, 0.0, 0.0, 0.0]) for frame in range(1, n_frames + 1)]
+    first, rest = boxes[0], boxes[1:]
+    if first[2] > 0 and first[3] > 0 and all(not any(box) for box in rest):
+        return [list(first) for _ in range(n_frames)]
+    return boxes
+
+
+def fallback_boxes(video_id: str, n_frames: int, sample_path):
+    """Boxes for a video that could not be tracked: (boxes, init box or None, source).
+
+    The video's init_rect repeated on every frame (from the repository's GT
+    folder) keeps the submission valid; without it the sample's rows are used.
+    """
+    init = repo_init_rect(video_id)
+    if init is not None:
+        return [list(init) for _ in range(n_frames)], init, "init_rect"
+    boxes = sample_boxes(video_id, n_frames, sample_path)
+    first = boxes[0]
+    return boxes, (first if first[2] > 0 and first[3] > 0 else None), "sample"
+
+
+def track_videos(counts, sources, remote, model, cfg, report, predictions_dir: Path):
+    """Track every sample video; returns (predictions, init_rects, frame_sizes).
+
+    Videos with a complete earlier predictions file are reused. A video whose
+    data cannot be downloaded or read is skipped (listed in
+    report["skipped_videos"]) and no predictions file is written for it, so a
+    later run tracks it again instead of trusting a placeholder.
+    """
+    from hsi_tracking.data.remote_drive import RcloneError
+    from hsi_tracking.submission import write_boxes
+
+    data_errors = (RcloneError, subprocess.TimeoutExpired, OSError, zipfile.BadZipFile)
+    predictions, init_rects, frame_sizes = {}, {}, {}
+    predictions_dir.mkdir(parents=True, exist_ok=True)
+    report.setdefault("reused_videos", [])
+    report.setdefault("skipped_videos", [])
+    report.setdefault("video_seconds", {})
+    for video_id, n_frames in counts.items():
+        reused = reuse_predictions(video_id, n_frames)
+        if reused is not None:
+            predictions[video_id] = reused
+            report["reused_videos"].append(video_id)
+            report["video_count"] = report.get("video_count", 0) + 1
+            continue
+        started = time.monotonic()
+        local_files = {}
+        try:
+            hsi_row = sources[video_id].get("hsi") or {}
+            if hsi_row.get("kind") == "zip":
+                archive = CACHE_DIR / "current.zip"
+                download_archive(hsi_row["remote_path"], archive)
+                local_files[hsi_row["remote_path"]] = archive
+            boxes, init_box, frame_size = stream_video(
+                CachedArchiveReader(remote, local_files),
+                sources[video_id], video_id, n_frames, model, cfg,
+            )
+        except data_errors as exc:
+            print(f"WARNING: Skipping {video_id} due to data error: {exc}", flush=True)
+            report["skipped_videos"].append(video_id)
+            continue
+        finally:
+            report["video_seconds"][video_id] = time.monotonic() - started
+            for path in local_files.values():
+                path.unlink(missing_ok=True)
+        write_boxes(predictions_dir / f"{video_id}.txt", boxes)
+        predictions[video_id] = boxes
+        init_rects[video_id] = init_box
+        frame_sizes[video_id] = frame_size
+        report["video_count"] = report.get("video_count", 0) + 1
+        print(f"Tracked {video_id}: {n_frames} frames", flush=True)
+    print(
+        f"Reused {len(report['reused_videos'])} videos from earlier runs; "
+        f"skipped {len(report['skipped_videos'])}: {report['skipped_videos']}",
+        flush=True,
+    )
+    return predictions, init_rects, frame_sizes
+
+
+def build_submission(counts, predictions, init_rects, frame_sizes, sample_path, report, out_path):
+    """Fill skipped videos with fallback boxes, write and validate submission.csv.
+
+    Returns the validation check lines; fallback boxes are not written to
+    predictions/.
+    """
+    from hsi_tracking.submission import validate_submission, write_submission
+
+    report.setdefault("fallback_videos", {})
+    for video_id, n_frames in counts.items():
+        if video_id in predictions:
+            continue
+        boxes, init_box, source = fallback_boxes(video_id, n_frames, sample_path)
+        predictions[video_id] = boxes
+        if init_box is not None:
+            init_rects[video_id] = init_box
+        report["fallback_videos"][video_id] = source
+        print(f"Fallback for {video_id}: {source} on {n_frames} frames", flush=True)
+    report["row_count"] = write_submission(predictions, sample_path, out_path)
+    checks = validate_submission(out_path, sample_path, init_rects, frame_sizes)
+    report["validation_checks"] = checks
+    return checks
 
 
 def validate_sample_frames(sample_path, counts):
@@ -514,13 +678,7 @@ def main():
 
         from hsi_tracking.data.remote_drive import RcloneError, RcloneHttpRemote, RcloneRemote
         from hsi_tracking.models.tracker import build_hsi_adapted_vipt
-        from hsi_tracking.submission import (
-            exit_code,
-            read_sample_submission,
-            validate_submission,
-            write_boxes,
-            write_submission,
-        )
+        from hsi_tracking.submission import exit_code, read_sample_submission
 
         counts = read_sample_submission(sample_path)
         if not counts:
@@ -543,44 +701,13 @@ def main():
         )
         model.load_adapters(best)
         model.eval()
-        predictions, init_rects, frame_sizes = {}, {}, {}
-        predictions_dir = WORKING_ROOT / "predictions"
-        predictions_dir.mkdir(parents=True, exist_ok=True)
-        report["reused_videos"] = []
-        for video_id, n_frames in counts.items():
-            reused = reuse_predictions(video_id, n_frames)
-            if reused is not None:
-                predictions[video_id] = reused
-                report["reused_videos"].append(video_id)
-                report["video_count"] += 1
-                continue
-            started = time.monotonic()
-            local_files = {}
-            try:
-                hsi_row = sources[video_id].get("hsi") or {}
-                if hsi_row.get("kind") == "zip":
-                    archive = CACHE_DIR / "current.zip"
-                    download_archive(hsi_row["remote_path"], archive)
-                    local_files[hsi_row["remote_path"]] = archive
-                boxes, init_box, frame_size = stream_video(
-                    CachedArchiveReader(remote, local_files),
-                    sources[video_id], video_id, n_frames, model, cfg,
-                )
-            finally:
-                report["video_seconds"][video_id] = time.monotonic() - started
-                for path in local_files.values():
-                    path.unlink(missing_ok=True)
-            write_boxes(predictions_dir / f"{video_id}.txt", boxes)
-            predictions[video_id] = boxes
-            init_rects[video_id] = init_box
-            frame_sizes[video_id] = frame_size
-            report["video_count"] += 1
-            print(f"Tracked {video_id}: {n_frames} frames", flush=True)
-        print(f"Reused {len(report['reused_videos'])} videos from earlier runs", flush=True)
-        submission_path = WORKING_ROOT / "submission.csv"
-        report["row_count"] = write_submission(predictions, sample_path, submission_path)
-        checks = validate_submission(submission_path, sample_path, init_rects, frame_sizes)
-        report["validation_checks"] = checks
+        predictions, init_rects, frame_sizes = track_videos(
+            counts, sources, remote, model, cfg, report, WORKING_ROOT / "predictions"
+        )
+        checks = build_submission(
+            counts, predictions, init_rects, frame_sizes, sample_path, report,
+            WORKING_ROOT / "submission.csv",
+        )
         for line in checks:
             print(line, flush=True)
         if exit_code(checks):
