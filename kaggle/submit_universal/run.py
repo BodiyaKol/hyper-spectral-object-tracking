@@ -124,21 +124,35 @@ def setup_rclone() -> Path:
     if configs:
         shutil.copyfile(configs[0], destination)
     elif not destination.is_file():
-        secret = os.environ.get("RCLONE_CONF") or os.environ.get("RCLONE_CONFIG_GDRIVE_TOKEN")
-        if not secret:
-            try:
-                from kaggle_secrets import UserSecretsClient
+        client = None
+        client_checked = False
 
-                client = UserSecretsClient()
-                for name in ("RCLONE_CONF", "RCLONE_CONFIG_GDRIVE_TOKEN"):
-                    try:
-                        secret = client.get_secret(name)
-                    except Exception:  # noqa: BLE001
-                        secret = None
-                    if secret:
-                        break
-            except ImportError:
-                pass
+        def secret_value(name):
+            nonlocal client, client_checked
+            value = os.environ.get(name)
+            if value:
+                return value
+            if not client_checked:
+                client_checked = True
+                try:
+                    from kaggle_secrets import UserSecretsClient
+
+                    client = UserSecretsClient()
+                except ImportError:
+                    pass
+            if client is not None:
+                try:
+                    return client.get_secret(name)
+                except Exception:  # noqa: BLE001
+                    return None
+            return None
+
+        secret = (
+            os.environ.get("RCLONE_CONF")
+            or os.environ.get("RCLONE_CONFIG_GDRIVE_TOKEN")
+            or secret_value("RCLONE_CONF")
+            or secret_value("RCLONE_CONFIG_GDRIVE_TOKEN")
+        )
         if not secret:
             raise RuntimeError("Attach rclone.conf or the RCLONE_CONF Kaggle secret")
         match = re.search(r"\{.*\}", secret, re.DOTALL)
@@ -147,13 +161,38 @@ def setup_rclone() -> Path:
         token = json.loads(match.group(0))
         if not token.get("refresh_token"):
             raise ValueError("Rclone token does not contain a refresh_token")
+
+        def config_value(name):
+            field = re.search(rf"\b{re.escape(name)}\s*=\s*([^\s\"']+)", secret)
+            return field.group(1) if field else None
+
+        scope = config_value("scope") or "drive.readonly"
+        client_id = config_value("client_id") or secret_value("RCLONE_CONFIG_GDRIVE_CLIENT_ID")
+        client_secret = config_value("client_secret") or secret_value(
+            "RCLONE_CONFIG_GDRIVE_CLIENT_SECRET"
+        )
+        team_drive = config_value("team_drive")
+        lines = ["[gdrive]", "type = drive", f"scope = {scope}"]
+        for name, value in (
+            ("client_id", client_id),
+            ("client_secret", client_secret),
+            ("team_drive", team_drive),
+        ):
+            if value:
+                lines.append(f"{name} = {value}")
+        lines.append(f"token = {json.dumps(token, separators=(',', ':'))}")
         destination.write_text(
-            "[gdrive]\ntype = drive\nscope = drive.readonly\n"
-            f"token = {json.dumps(token, separators=(',', ':'))}\n",
-            encoding="utf-8",
+            "\n".join(lines) + "\n", encoding="utf-8"
         )
     destination.chmod(0o600)
-    print("rclone configuration prepared (credentials not shown)", flush=True)
+    config = destination.read_text(encoding="utf-8")
+    has_client_id = bool(re.search(r"\bclient_id\s*=\s*([^\s\"']+)", config))
+    has_client_secret = bool(re.search(r"\bclient_secret\s*=\s*([^\s\"']+)", config))
+    print(
+        f"rclone configuration prepared: has_client_id={has_client_id}, "
+        f"has_client_secret={has_client_secret}",
+        flush=True,
+    )
     return destination
 
 

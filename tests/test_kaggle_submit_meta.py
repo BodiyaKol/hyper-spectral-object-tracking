@@ -133,6 +133,114 @@ def test_setup_rclone_uses_mounted_config(tmp_path, kernel, monkeypatch):
     assert destination.stat().st_mode & 0o777 == 0o600
 
 
+@pytest.mark.parametrize("separator", ["\n", " "])
+@pytest.mark.parametrize("source", ["env", "kaggle"])
+def test_setup_rclone_preserves_custom_oauth_config(
+    tmp_path, kernel, monkeypatch, capsys, separator, source
+):
+    monkeypatch.setattr(kernel, "INPUT_ROOT", tmp_path / "input")
+    monkeypatch.setattr(kernel.shutil, "which", lambda program: "/usr/bin/rclone")
+    monkeypatch.setenv("HOME", str(tmp_path / "home"))
+    token = {"access_token": "access-value", "refresh_token": "refresh-value"}
+    secret = separator.join(
+        [
+            "[gdrive]", "type = drive", "scope = drive", "client_id = custom-id",
+            "client_secret = custom-secret", "team_drive = shared-drive",
+            f"token = {json.dumps(token)}",
+        ]
+    )
+    monkeypatch.delenv("RCLONE_CONF", raising=False)
+    monkeypatch.delenv("RCLONE_CONFIG_GDRIVE_TOKEN", raising=False)
+    if source == "env":
+        monkeypatch.setenv("RCLONE_CONF", secret)
+    else:
+        client = SimpleNamespace(get_secret=lambda name: secret if name == "RCLONE_CONF" else None)
+        monkeypatch.setitem(
+            sys.modules, "kaggle_secrets", SimpleNamespace(UserSecretsClient=lambda: client)
+        )
+    config = kernel.setup_rclone().read_text(encoding="utf-8")
+    assert "scope = drive\n" in config
+    assert "client_id = custom-id\n" in config
+    assert "client_secret = custom-secret\n" in config
+    assert "team_drive = shared-drive\n" in config
+    assert f"token = {json.dumps(token, separators=(',', ':'))}\n" in config
+    output = capsys.readouterr().out
+    assert "has_client_id=True, has_client_secret=True" in output
+    assert "custom-id" not in output and "custom-secret" not in output
+    assert "refresh-value" not in output
+
+
+@pytest.mark.parametrize("source", ["env", "kaggle"])
+def test_setup_rclone_accepts_bare_token_and_oauth_fallbacks(
+    tmp_path, kernel, monkeypatch, capsys, source
+):
+    monkeypatch.setattr(kernel, "INPUT_ROOT", tmp_path / "input")
+    monkeypatch.setattr(kernel.shutil, "which", lambda program: "/usr/bin/rclone")
+    monkeypatch.setenv("HOME", str(tmp_path / "home"))
+    values = {
+        "RCLONE_CONF": '{"refresh_token": "refresh-value"}',
+        "RCLONE_CONFIG_GDRIVE_CLIENT_ID": "fallback-id",
+        "RCLONE_CONFIG_GDRIVE_CLIENT_SECRET": "fallback-secret",
+    }
+    for name in (*values, "RCLONE_CONFIG_GDRIVE_TOKEN"):
+        monkeypatch.delenv(name, raising=False)
+    if source == "env":
+        for name, value in values.items():
+            monkeypatch.setenv(name, value)
+    else:
+        client = SimpleNamespace(get_secret=values.get)
+        monkeypatch.setitem(
+            sys.modules, "kaggle_secrets", SimpleNamespace(UserSecretsClient=lambda: client)
+        )
+    config = kernel.setup_rclone().read_text(encoding="utf-8")
+    assert "scope = drive.readonly\n" in config
+    assert "client_id = fallback-id\n" in config
+    assert "client_secret = fallback-secret\n" in config
+    assert 'token = {"refresh_token":"refresh-value"}\n' in config
+    output = capsys.readouterr().out
+    assert "has_client_id=True, has_client_secret=True" in output
+    assert "fallback-id" not in output and "fallback-secret" not in output
+    assert "refresh-value" not in output
+
+
+def test_setup_rclone_accepts_bare_token_without_custom_oauth(
+    tmp_path, kernel, monkeypatch, capsys
+):
+    monkeypatch.setattr(kernel, "INPUT_ROOT", tmp_path / "input")
+    monkeypatch.setattr(kernel.shutil, "which", lambda program: "/usr/bin/rclone")
+    monkeypatch.setenv("HOME", str(tmp_path / "home"))
+    monkeypatch.setenv("RCLONE_CONF", '{"refresh_token": "refresh-value"}')
+    for name in ("RCLONE_CONFIG_GDRIVE_CLIENT_ID", "RCLONE_CONFIG_GDRIVE_CLIENT_SECRET"):
+        monkeypatch.delenv(name, raising=False)
+    monkeypatch.setitem(sys.modules, "kaggle_secrets", None)
+    config = kernel.setup_rclone().read_text(encoding="utf-8")
+    assert "scope = drive.readonly\n" in config
+    assert "client_id =" not in config and "client_secret =" not in config
+    assert 'token = {"refresh_token":"refresh-value"}\n' in config
+    assert "has_client_id=False, has_client_secret=False" in capsys.readouterr().out
+
+
+def test_setup_rclone_prefers_env_token_over_kaggle_config(tmp_path, kernel, monkeypatch):
+    monkeypatch.setattr(kernel, "INPUT_ROOT", tmp_path / "input")
+    monkeypatch.setattr(kernel.shutil, "which", lambda program: "/usr/bin/rclone")
+    monkeypatch.setenv("HOME", str(tmp_path / "home"))
+    monkeypatch.delenv("RCLONE_CONF", raising=False)
+    monkeypatch.setenv("RCLONE_CONFIG_GDRIVE_TOKEN", '{"refresh_token":"env-token"}')
+    for name in ("RCLONE_CONFIG_GDRIVE_CLIENT_ID", "RCLONE_CONFIG_GDRIVE_CLIENT_SECRET"):
+        monkeypatch.delenv(name, raising=False)
+    client = SimpleNamespace(
+        get_secret=lambda name: (
+            '{"refresh_token":"kaggle-token"}' if name == "RCLONE_CONF" else None
+        )
+    )
+    monkeypatch.setitem(
+        sys.modules, "kaggle_secrets", SimpleNamespace(UserSecretsClient=lambda: client)
+    )
+    config = kernel.setup_rclone().read_text(encoding="utf-8")
+    assert 'token = {"refresh_token":"env-token"}\n' in config
+    assert "kaggle-token" not in config
+
+
 def test_summary_written_when_cuda_is_unavailable(tmp_path, kernel, monkeypatch):
     report = tmp_path / "working" / "submit_universal_summary.json"
     monkeypatch.setattr(kernel, "INPUT_ROOT", tmp_path / "input")
