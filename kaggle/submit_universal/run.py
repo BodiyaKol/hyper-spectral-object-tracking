@@ -27,6 +27,9 @@ INPUT_ROOT = Path("/kaggle/input")
 WORKING_ROOT = Path("/kaggle/working")
 REPORT_PATH = WORKING_ROOT / "submit_universal_summary.json"
 SAMPLE_NAMES = ("sample_submission.csv", "sample_submisson.csv")
+RCLONE_OPTION_NAMES = {
+    "type", "scope", "client_id", "client_secret", "token", "team_drive", "root_folder_id",
+}
 
 
 def find_checkpoint(root: Path, name: str) -> Path | None:
@@ -112,9 +115,10 @@ def prepare_sample() -> Path:
 
 def rclone_option(config: str, name: str) -> str | None:
     field = re.search(
-        rf"\b{re.escape(name)}\s*=\s*(?![A-Za-z_]\w*\s*=)([^\s\"']+)", config
+        rf"\b{re.escape(name)}\s*=\s*(?![A-Za-z_]\w*\s*=)([^\s\"'=]+)", config
     )
-    return field.group(1) if field else None
+    value = field.group(1) if field else None
+    return value if value not in RCLONE_OPTION_NAMES else None
 
 
 def setup_rclone() -> Path:
@@ -170,27 +174,16 @@ def setup_rclone() -> Path:
                 raise ValueError("Rclone token does not contain a refresh_token")
 
             options = secret[:match.start()] + " " + secret[match.end():]
-            scope = rclone_option(options, "scope") or "drive.readonly"
             client_id = rclone_option(options, "client_id") or secret_value(
                 "RCLONE_CONFIG_GDRIVE_CLIENT_ID"
             )
             client_secret = rclone_option(options, "client_secret") or secret_value(
                 "RCLONE_CONFIG_GDRIVE_CLIENT_SECRET"
             )
-            team_drive = rclone_option(options, "team_drive")
-            known_keys = {
-                "type", "scope", "client_id", "client_secret", "token", "team_drive",
-                "root_folder_id",
-            }
-            if team_drive in known_keys or not re.fullmatch(
-                r"[A-Za-z0-9_-]{10,}", team_drive or ""
-            ):
-                team_drive = None
-            lines = ["[gdrive]", "type = drive", f"scope = {scope}"]
+            lines = ["[gdrive]", "type = drive", "scope = drive.readonly"]
             for name, value in (
                 ("client_id", client_id),
                 ("client_secret", client_secret),
-                ("team_drive", team_drive),
             ):
                 if value:
                     lines.append(f"{name} = {value}")
@@ -200,12 +193,14 @@ def setup_rclone() -> Path:
             raise RuntimeError("Attach rclone.conf or the RCLONE_CONF Kaggle secret")
     destination.chmod(0o600)
     config = destination.read_text(encoding="utf-8")
-    has_client_id = bool(rclone_option(config, "client_id"))
+    config_type = rclone_option(config, "type") or "(not set)"
+    scope = rclone_option(config, "scope") or "(not set)"
+    client_id = rclone_option(config, "client_id") or "(not set)"
     has_client_secret = bool(rclone_option(config, "client_secret"))
-    has_team_drive = bool(rclone_option(config, "team_drive"))
+    has_token = bool(rclone_option(config, "token"))
     print(
-        f"rclone configuration prepared: has_client_id={has_client_id}, "
-        f"has_client_secret={has_client_secret}, has_team_drive={has_team_drive}",
+        f"rclone configuration prepared:\ntype = {config_type}\nscope = {scope}\n"
+        f"client_id = {client_id}\nhas_client_secret={has_client_secret}\nhas_token={has_token}",
         flush=True,
     )
     run_command("rclone", "lsd", "gdrive:", "--drive-root-folder-id", HOT2026_ROOT_FOLDER_ID)

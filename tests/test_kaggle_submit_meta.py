@@ -215,15 +215,15 @@ def test_setup_rclone_preserves_custom_oauth_config(
             sys.modules, "kaggle_secrets", SimpleNamespace(UserSecretsClient=lambda: client)
         )
     config = kernel.setup_rclone().read_text(encoding="utf-8")
-    assert "scope = drive\n" in config
+    assert "scope = drive.readonly\n" in config
     assert "client_id = custom-id\n" in config
     assert "client_secret = custom-secret\n" in config
-    assert "team_drive = shared-drive\n" in config
+    assert "team_drive =" not in config
     assert f"token = {json.dumps(token, separators=(',', ':'))}\n" in config
     output = capsys.readouterr().out
-    assert "has_client_id=True, has_client_secret=True" in output
-    assert "has_team_drive=True" in output
-    assert "custom-id" not in output and "custom-secret" not in output
+    assert "type = drive\nscope = drive.readonly\nclient_id = custom-id" in output
+    assert "has_client_secret=True\nhas_token=True" in output
+    assert "custom-secret" not in output
     assert "refresh-value" not in output
 
 
@@ -234,6 +234,12 @@ def test_setup_rclone_preserves_custom_oauth_config(
 def test_rclone_option_does_not_consume_next_key(kernel, next_key, equals):
     config = f"[gdrive] team_drive = {next_key}{equals}value"
     assert kernel.rclone_option(config, "team_drive") is None
+
+
+@pytest.mark.parametrize("name", ["client_id", "client_secret"])
+@pytest.mark.parametrize("value", ["scope", "team_drive", "root_folder_id"])
+def test_rclone_option_rejects_key_names_as_credentials(kernel, name, value):
+    assert kernel.rclone_option(f"[gdrive] {name} = {value}", name) is None
 
 
 @pytest.mark.parametrize("separator", [" ", "\n"])
@@ -254,11 +260,13 @@ def test_setup_rclone_omits_empty_team_drive_before_client_id(
     assert "team_drive =" not in config
     assert "client_id = my-id\n" in config
     assert "client_secret = my-sec\n" in config
-    assert "has_team_drive=False" in capsys.readouterr().out
+    output = capsys.readouterr().out
+    assert "client_id = my-id" in output
+    assert "my-sec" not in output and '"refresh_token"' not in output
 
 
-@pytest.mark.parametrize("value", ["client_id", "scope", "short", "not/valid-id"])
-def test_setup_rclone_omits_invalid_team_drive(tmp_path, kernel, monkeypatch, value):
+@pytest.mark.parametrize("value", ["client_id", "scope", "short", "not/valid-id", "0A123456789"])
+def test_setup_rclone_omits_team_drive(tmp_path, kernel, monkeypatch, value):
     monkeypatch.setattr(kernel, "INPUT_ROOT", tmp_path / "input")
     monkeypatch.setattr(kernel.shutil, "which", lambda program: "/usr/bin/rclone")
     monkeypatch.setenv("HOME", str(tmp_path / "home"))
@@ -300,8 +308,9 @@ def test_setup_rclone_accepts_bare_token_and_oauth_fallbacks(
     assert "client_secret = fallback-secret\n" in config
     assert 'token = {"refresh_token":"refresh-value"}\n' in config
     output = capsys.readouterr().out
-    assert "has_client_id=True, has_client_secret=True" in output
-    assert "fallback-id" not in output and "fallback-secret" not in output
+    assert "client_id = fallback-id" in output
+    assert "has_client_secret=True\nhas_token=True" in output
+    assert "fallback-secret" not in output
     assert "refresh-value" not in output
 
 
@@ -319,7 +328,9 @@ def test_setup_rclone_accepts_bare_token_without_custom_oauth(
     assert "scope = drive.readonly\n" in config
     assert "client_id =" not in config and "client_secret =" not in config
     assert 'token = {"refresh_token":"refresh-value"}\n' in config
-    assert "has_client_id=False, has_client_secret=False" in capsys.readouterr().out
+    output = capsys.readouterr().out
+    assert "client_id = (not set)" in output
+    assert "has_client_secret=False\nhas_token=True" in output
 
 
 def test_setup_rclone_prefers_env_token_over_kaggle_config(tmp_path, kernel, monkeypatch):
