@@ -80,7 +80,7 @@ def draw_box(frame, box, color, thickness):
 	cv2.rectangle(frame, (x, y), (x + w, y + h), color, thickness)
 
 
-def render(sequence, sensor, ground_truth, runs, scores, out_mp4, out_gif, fps, gif_width):
+def render(sequence, sensor, ground_truth, runs, scores, out_mp4, out_gif, fps, gif_width, panels=PANELS):
 	from PIL import Image
 
 	scale = estimate_sequence_input_scale(sequence.load_cube(0))
@@ -95,8 +95,8 @@ def render(sequence, sensor, ground_truth, runs, scores, out_mp4, out_gif, fps, 
 		for index in range(len(sequence)):
 			base = display_frame(sequence.load_cube(index), sensor, scale, lower, upper)
 			base = cv2.resize(base, (width * zoom, height * zoom), interpolation=cv2.INTER_NEAREST)
-			panels = []
-			for (title, color), boxes, score in zip(PANELS, runs, scores):
+			canvases = []
+			for (title, color), boxes, score in zip(panels, runs, scores):
 				frame = base.copy()
 				draw_box(frame, [v * zoom for v in ground_truth[index]], GT_COLOR, 2)
 				draw_box(frame, [v * zoom for v in boxes[index]], color, 2)
@@ -109,8 +109,8 @@ def render(sequence, sensor, ground_truth, runs, scores, out_mp4, out_gif, fps, 
 					f"frame {index + 1}/{len(sequence)}  IoU {iou:.2f}  seq AUC {score['AUC']:.3f}",
 					(8, 38), cv2.FONT_HERSHEY_SIMPLEX, 0.45, (40, 40, 40), 1, cv2.LINE_AA,
 				)
-				panels.append(canvas)
-			combined = np.hstack(panels)
+				canvases.append(canvas)
+			combined = np.hstack(canvases)
 			cv2.line(combined, (panel_w, 0), (panel_w, panel_h), (0, 0, 0), 2)
 			writer.write(cv2.cvtColor(combined, cv2.COLOR_RGB2BGR))
 			if index % 3 == 0:
