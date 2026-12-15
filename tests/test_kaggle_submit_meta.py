@@ -222,8 +222,54 @@ def test_setup_rclone_preserves_custom_oauth_config(
     assert f"token = {json.dumps(token, separators=(',', ':'))}\n" in config
     output = capsys.readouterr().out
     assert "has_client_id=True, has_client_secret=True" in output
+    assert "has_team_drive=True" in output
     assert "custom-id" not in output and "custom-secret" not in output
     assert "refresh-value" not in output
+
+
+@pytest.mark.parametrize(
+    "next_key", ["type", "scope", "client_id", "client_secret", "token", "root_folder_id"]
+)
+@pytest.mark.parametrize("equals", [" = ", "="])
+def test_rclone_option_does_not_consume_next_key(kernel, next_key, equals):
+    config = f"[gdrive] team_drive = {next_key}{equals}value"
+    assert kernel.rclone_option(config, "team_drive") is None
+
+
+@pytest.mark.parametrize("separator", [" ", "\n"])
+def test_setup_rclone_omits_empty_team_drive_before_client_id(
+    tmp_path, kernel, monkeypatch, capsys, separator
+):
+    monkeypatch.setattr(kernel, "INPUT_ROOT", tmp_path / "input")
+    monkeypatch.setattr(kernel.shutil, "which", lambda program: "/usr/bin/rclone")
+    monkeypatch.setenv("HOME", str(tmp_path / "home"))
+    secret = separator.join(
+        [
+            "[gdrive]", "type = drive", "scope = drive.readonly", "team_drive =",
+            "client_id = my-id", "client_secret = my-sec", 'token = {"refresh_token":"tok"}',
+        ]
+    )
+    monkeypatch.setenv("RCLONE_CONF", secret)
+    config = kernel.setup_rclone().read_text(encoding="utf-8")
+    assert "team_drive =" not in config
+    assert "client_id = my-id\n" in config
+    assert "client_secret = my-sec\n" in config
+    assert "has_team_drive=False" in capsys.readouterr().out
+
+
+@pytest.mark.parametrize("value", ["client_id", "scope", "short", "not/valid-id"])
+def test_setup_rclone_omits_invalid_team_drive(tmp_path, kernel, monkeypatch, value):
+    monkeypatch.setattr(kernel, "INPUT_ROOT", tmp_path / "input")
+    monkeypatch.setattr(kernel.shutil, "which", lambda program: "/usr/bin/rclone")
+    monkeypatch.setenv("HOME", str(tmp_path / "home"))
+    monkeypatch.setenv(
+        "RCLONE_CONF", f'[gdrive] team_drive = {value} token = {{"refresh_token":"tok"}}'
+    )
+    for name in ("RCLONE_CONFIG_GDRIVE_CLIENT_ID", "RCLONE_CONFIG_GDRIVE_CLIENT_SECRET"):
+        monkeypatch.delenv(name, raising=False)
+    monkeypatch.setitem(sys.modules, "kaggle_secrets", None)
+    config = kernel.setup_rclone().read_text(encoding="utf-8")
+    assert "team_drive =" not in config
 
 
 @pytest.mark.parametrize("source", ["env", "kaggle"])
