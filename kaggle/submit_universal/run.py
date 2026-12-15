@@ -220,8 +220,12 @@ def setup_rclone() -> Path:
 
 
 def load_listing(lister, video_ids):
-    from hsi_tracking.data.validation_prep import find_sources
+    from hsi_tracking.data.inventory import parse_listing
+    from hsi_tracking.data.remote_drive import RemoteNotFoundError
+    from hsi_tracking.data.validation_prep import SOURCE_SPLITS, find_sources
+    from hsi_tracking.submission import split_video_id
 
+    video_ids = list(video_ids)
     candidates = sorted(INPUT_ROOT.rglob("listing.json")) if INPUT_ROOT.is_dir() else []
     candidates.append(REPO_ROOT / "results" / "inventory" / "listing.json")
     for path in candidates:
@@ -233,10 +237,29 @@ def load_listing(lister, video_ids):
             print(f"Using Drive listing: {path}", flush=True)
             return sources
         print(f"Incomplete listing {path}; trying a fresh Drive listing", flush=True)
-    entries = lister.list_recursive("")
-    sources = find_sources(entries, video_ids)
+    entries = []
+    sources = {}
+    for split in SOURCE_SPLITS:
+        print(f"Listing {split}/ on Drive...", flush=True)
+        try:
+            entries.extend(lister.list_recursive(split))
+        except RemoteNotFoundError:
+            print(f"Drive folder {split}/ not found", flush=True)
+        sources = find_sources(entries, video_ids)
+        if all(sources[video_id].get("hsi") for video_id in video_ids):
+            return sources
     missing = [video_id for video_id in video_ids if not sources[video_id].get("hsi")]
     if missing:
+        rows = parse_listing(entries)
+        categories = {
+            (row["split"], row["sensor"], row["kind"], row["is_false_color"]) for row in rows
+        }
+        print(f"Drive listing entries: {len(entries)}", flush=True)
+        print(f"First entry paths: {[entry.get('Path') for entry in entries[:5]]}", flush=True)
+        print(f"Parsed rows: {len(rows)}", flush=True)
+        print(f"Parsed categories: {sorted(categories, key=str)}", flush=True)
+        sample_ids = [(video_id, split_video_id(video_id)) for video_id in video_ids[:5]]
+        print(f"Sample video IDs: {sample_ids}", flush=True)
         raise FileNotFoundError(f"Missing HSI sources for {len(missing)} videos: {missing[:10]}")
     return sources
 

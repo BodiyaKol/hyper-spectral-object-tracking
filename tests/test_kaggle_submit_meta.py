@@ -99,6 +99,110 @@ def test_sample_and_checkpoint_discovery_ignore_empty_files(tmp_path, kernel):
     assert kernel.find_sample_submission(inputs, tmp_path / "repo") is None
 
 
+def test_load_listing_finds_sensor_sources_across_drive_splits(tmp_path, kernel, monkeypatch):
+    monkeypatch.setattr(kernel, "INPUT_ROOT", tmp_path / "input")
+    monkeypatch.setattr(kernel, "REPO_ROOT", tmp_path / "repo")
+    entries = {
+        "validation": [
+            {"Path": "validation/HSI-NIR/bee2/0001.png", "Size": 100, "ModTime": None},
+            {"Path": "validation/HSI-NIR/bee2/init_rect.txt", "Size": 12, "ModTime": None},
+            {"Path": "validation/HSI-NIR-FalseColor/bee2/0001.jpg", "Size": 20},
+            {"Path": "validation/HSI-RedNIR/rccar3/0001.png", "Size": 100},
+            {"Path": "validation/HSI-VIS/walker2.zip", "Size": 1000},
+        ],
+        "ranking": [
+            {"Path": "ranking/HSI-VIS/domino12/0001.png", "Size": 100},
+            {"Path": "ranking/HSI-VIS/walker2.zip", "Size": 500},
+        ],
+    }
+    calls = []
+
+    def list_recursive(split):
+        calls.append(split)
+        return entries[split]
+
+    sources = kernel.load_listing(
+        SimpleNamespace(list_recursive=list_recursive),
+        ["nir-bee2", "rednir-rccar3", "vis-walker2", "vis-domino12"],
+    )
+    assert calls == ["validation", "ranking"]
+    assert sources["nir-bee2"]["hsi"]["remote_path"] == "validation/HSI-NIR/bee2"
+    assert sources["nir-bee2"]["fc"]["remote_path"] == "validation/HSI-NIR-FalseColor/bee2"
+    assert sources["rednir-rccar3"]["hsi"]["sensor"] == "RedNIR"
+    assert sources["vis-walker2"]["hsi"]["remote_path"] == "validation/HSI-VIS/walker2.zip"
+    assert sources["vis-domino12"]["hsi"]["remote_path"] == "ranking/HSI-VIS/domino12"
+
+
+def test_load_listing_uses_real_cached_inventory_when_available(tmp_path, kernel, monkeypatch):
+    listing = ROOT / "results" / "inventory" / "listing.json"
+    if not listing.is_file():
+        pytest.skip("Local Drive inventory listing is not available")
+    monkeypatch.setattr(kernel, "INPUT_ROOT", tmp_path / "input")
+    monkeypatch.setattr(kernel, "REPO_ROOT", ROOT)
+
+    def unexpected_listing(split):
+        raise AssertionError(f"Unexpected remote listing: {split}")
+
+    sources = kernel.load_listing(
+        SimpleNamespace(list_recursive=unexpected_listing),
+        ["nir-bee2", "rednir-rccar3", "vis-walker2"],
+    )
+    assert sources["nir-bee2"]["hsi"]["remote_path"] == "validation/HSI-NIR/bee2"
+    assert sources["rednir-rccar3"]["hsi"]["remote_path"] == "validation/HSI-RedNIR/rccar3"
+    assert sources["vis-walker2"]["hsi"]["remote_path"] == "validation/HSI-VIS/walker2.zip"
+
+
+def test_load_listing_stops_after_complete_validation(tmp_path, kernel, monkeypatch):
+    monkeypatch.setattr(kernel, "INPUT_ROOT", tmp_path / "input")
+    monkeypatch.setattr(kernel, "REPO_ROOT", tmp_path / "repo")
+    calls = []
+
+    def list_recursive(split):
+        calls.append(split)
+        return [{"Path": "validation/HSI-NIR/bee2/0001.png", "Size": 100}]
+
+    sources = kernel.load_listing(SimpleNamespace(list_recursive=list_recursive), ["nir-bee2"])
+    assert calls == ["validation"]
+    assert sources["nir-bee2"]["hsi"]["remote_path"] == "validation/HSI-NIR/bee2"
+
+
+def test_load_listing_uses_ranking_when_validation_missing(tmp_path, kernel, monkeypatch):
+    from hsi_tracking.data.remote_drive import RemoteNotFoundError
+
+    monkeypatch.setattr(kernel, "INPUT_ROOT", tmp_path / "input")
+    monkeypatch.setattr(kernel, "REPO_ROOT", tmp_path / "repo")
+    calls = []
+
+    def list_recursive(split):
+        calls.append(split)
+        if split == "validation":
+            raise RemoteNotFoundError("validation missing")
+        return [{"Path": "ranking/HSI-NIR/bee2/0001.png", "Size": 100}]
+
+    sources = kernel.load_listing(SimpleNamespace(list_recursive=list_recursive), ["nir-bee2"])
+    assert calls == ["validation", "ranking"]
+    assert sources["nir-bee2"]["hsi"]["remote_path"] == "ranking/HSI-NIR/bee2"
+
+
+def test_load_listing_reports_diagnostics_for_missing_sources(
+    tmp_path, kernel, monkeypatch, capsys
+):
+    monkeypatch.setattr(kernel, "INPUT_ROOT", tmp_path / "input")
+    monkeypatch.setattr(kernel, "REPO_ROOT", tmp_path / "repo")
+
+    def list_recursive(split):
+        return [{"Path": f"{split}/HSI-VIS/other.zip", "Size": 42}]
+
+    with pytest.raises(FileNotFoundError, match="nir-bee2"):
+        kernel.load_listing(SimpleNamespace(list_recursive=list_recursive), ["nir-bee2"])
+    output = capsys.readouterr().out
+    assert "Drive listing entries: 2" in output
+    assert "validation/HSI-VIS/other.zip" in output
+    assert "Parsed rows: 2" in output
+    assert "('validation', 'VIS', 'zip', False)" in output
+    assert "('nir-bee2', ('NIR', 'bee2'))" in output
+
+
 def test_http_read_falls_back_to_rclone_cat(kernel):
     calls = []
 
