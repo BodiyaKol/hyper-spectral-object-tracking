@@ -115,6 +115,27 @@ To score a full submission without static boxes, the 18 VIS videos were filled w
 
 Training barely changes this video: AUC and IoU are equal and DP@20 is 0.01 higher. Both models jump to a neighboring car mid-video. Trained projector and prompt-head weights differ from their initialization by only ~0.01–0.04. Zero-init adapters were not evaluated on our 47 validation videos, so the training contribution to the 0.7995 validation AUC is not measured.
 
+### Early experiment vs universal model on automobile4
+
+`scripts/cnn-adapter/plot_mini_vs_universal.py` reads the per-frame `predictions.csv` of both experiments (`results/full-model/automobile4_VIS/test_{untrained,trained}/` and `results/universal_compare/`).
+
+| `automobile4` | AUC | DP@20 | Mean IoU |
+|---|---:|---:|---:|
+| Early, untrained | 0.0377 | 0.0348 | 0.0335 |
+| Early, trained (VIS, 2 videos, 5 epochs) | 0.0702 | 0.0697 | 0.0668 |
+| Universal, zero-init adapters | 0.5393 | 0.7164 | 0.5379 |
+| Universal, trained `best.pt` | 0.5394 | 0.7264 | 0.5380 |
+
+![Early vs universal: metrics](../photos_for_readme/mini_vs_universal_metrics.png)
+
+![Early vs universal: IoU per frame](../photos_for_readme/mini_vs_universal_iou_per_frame.png)
+
+![Early vs universal: success and precision](../photos_for_readme/mini_vs_universal_success_precision.png)
+
+![Early vs universal: training setup](../photos_for_readme/mini_vs_universal_setup.png)
+
+Both "untrained" rows use zero-initialized adapters, so the jump from 0.04 to 0.54 comes from inference-pipeline changes, not from training. The early model loses the car near frame 30. The universal model holds IoU ~0.8 until ~frame 125, jumps to a neighboring car, and loses the target from ~frame 148.
+
 ### Limitations
 
 1. Validation clips are 60 frames from the start of each video, while competition videos have 92–764 frames (median 306). Sparse 4-frame training windows do not teach recovery from drift, so quality on full videos is expected to be lower.

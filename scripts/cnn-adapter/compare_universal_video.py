@@ -6,6 +6,7 @@ truth, colored box is the prediction. Writes an MP4, a GIF and metrics.json.
 """
 
 import argparse
+import csv
 import json
 import sys
 from pathlib import Path
@@ -19,7 +20,12 @@ sys.path.insert(0, str(PROJECT_ROOT / "src"))
 
 from hsi_tracking.data.dataset import load_hsi_sequence
 from hsi_tracking.data.x2cube import get_sensor_spec
-from hsi_tracking.evaluation import calculate_auc, calculate_dp20, calculate_iou
+from hsi_tracking.evaluation import (
+	calculate_auc,
+	calculate_center_distance,
+	calculate_dp20,
+	calculate_iou,
+)
 from hsi_tracking.models.tracker import HSISequenceTracker, build_hsi_adapted_vipt, resolve_device
 from hsi_tracking.training import clip_bbox_to_frame, estimate_sequence_input_scale
 
@@ -172,6 +178,13 @@ def main(argv=None):
 		"trained": scores[1],
 	}
 	(args.out_dir / "metrics.json").write_text(json.dumps(summary, indent=2), encoding="utf-8")
+	for name, boxes in zip(("untrained", "trained"), runs):
+		with (args.out_dir / f"predictions_{name}.csv").open("w", newline="", encoding="utf-8") as file:
+			writer = csv.writer(file)
+			writer.writerow(["frame", "x", "y", "width", "height", "iou", "center_error"])
+			for index, (box, gt) in enumerate(zip(boxes, ground_truth), start=1):
+				iou = calculate_iou(gt, box)
+				writer.writerow([index, *box, iou, calculate_center_distance(gt, box)])
 	print(f"Saved {out_mp4}\nSaved {args.gif}\n{json.dumps(summary, indent=2)}")
 
 

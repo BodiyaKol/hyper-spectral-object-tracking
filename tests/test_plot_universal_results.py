@@ -4,6 +4,8 @@ from pathlib import Path
 
 from PIL import Image
 
+from hsi_tracking.evaluation import calculate_auc, calculate_iou
+
 SCRIPT = Path(__file__).resolve().parents[1] / "scripts" / "cnn-adapter" / "plot_universal_results.py"
 SENSORS = ("VIS", "NIR", "RedNIR")
 
@@ -66,3 +68,38 @@ def test_main_writes_both_figures(tmp_path):
 	for path in paths:
 		with Image.open(path) as image:
 			assert image.width > 1000 and image.height > 500
+
+
+MINI_SCRIPT = SCRIPT.parent / "plot_mini_vs_universal.py"
+
+
+def _write_run(path, ious, errors):
+	path.parent.mkdir(parents=True, exist_ok=True)
+	lines = ["frame,x,y,width,height,iou,center_error"]
+	lines += [f"{i},0,0,1,1,{iou},{err}" for i, (iou, err) in enumerate(zip(ious, errors), start=1)]
+	path.write_text("\n".join(lines), encoding="utf-8")
+
+
+def test_mini_vs_universal_writes_four_figures_and_matches_project_auc(tmp_path):
+	spec = importlib.util.spec_from_file_location("plot_mini_vs_universal", MINI_SCRIPT)
+	module = importlib.util.module_from_spec(spec)
+	spec.loader.exec_module(module)
+	ious, errors = [1.0, 0.5, 0.0], [0.0, 10.0, 100.0]
+	for run in ("test_untrained", "test_trained"):
+		_write_run(tmp_path / "mini" / run / "predictions.csv", ious, errors)
+	for run in ("untrained", "trained"):
+		_write_run(tmp_path / "universal" / f"predictions_{run}.csv", ious, errors)
+	history_path, _ = _write_inputs(tmp_path)
+
+	paths = module.main([
+		"--mini-dir", str(tmp_path / "mini"), "--universal-dir", str(tmp_path / "universal"),
+		"--history", str(history_path), "--out-dir", str(tmp_path / "out"),
+	])
+
+	assert len(paths) == 4 and all(path.is_file() for path in paths)
+	scores = module.summary(module.read_run(tmp_path / "universal" / "predictions_trained.csv"))
+	assert scores["DP@20"] == 2 / 3
+	gt = [[0, 0, 10, 10]] * 3
+	predicted = [[0, 0, 10, 10], [0, 0, 10, 5], [100, 100, 10, 10]]
+	assert [calculate_iou(g, b) for g, b in zip(gt, predicted)] == ious
+	assert abs(scores["AUC"] - calculate_auc(gt, predicted)) < 1e-9
