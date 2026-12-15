@@ -1,0 +1,17 @@
+{
+  "sequence": "automobile4",
+  "sensor": "VIS",
+  "checkpoint": "/home/bohdan/3_course/AI-3-course/PROJECT-hyper-spectral-object-tracking/hyper-spectral-object-tracking/outputs/train_universal/universal_run/best.pt",
+  "untrained": {
+    "AUC": 0.5393034825870648,
+    "DP@20": 0.7164179104477612,
+    "mean_IoU": 0.5378888008664617,
+    "frames": 201
+  },
+  "trained": {
+    "AUC": 0.539353233830846,
+    "DP@20": 0.7263681592039801,
+    "mean_IoU": 0.5380110057398431,
+    "frames": 201
+  }
+}
