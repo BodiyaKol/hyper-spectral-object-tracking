@@ -10,7 +10,6 @@ import subprocess
 import sys
 import time
 import traceback
-import urllib.request
 import zipfile
 from collections import defaultdict
 from pathlib import Path
@@ -22,6 +21,7 @@ COMPETITION = "hyperspectral-object-tracking-challenge-2026"
 CHECKPOINT_NAME = "ViPT_deep_rgbt.pth"
 CHECKPOINT_FILE_ID = "1AP-6l7unyfDBpu0aUa-NFReM2g3L49DL"
 DEFAULT_CHECKPOINT_URL = f"https://drive.google.com/uc?id={CHECKPOINT_FILE_ID}"
+HOT2026_ROOT_FOLDER_ID = "1heJqpBgq42GpbH8y5TFF5IreE5lceqiW"
 REPO_ROOT = Path("/tmp/repo")
 INPUT_ROOT = Path("/kaggle/input")
 WORKING_ROOT = Path("/kaggle/working")
@@ -113,8 +113,9 @@ def prepare_sample() -> Path:
 def setup_rclone() -> Path:
     if shutil.which("rclone") is None:
         installer = Path("/tmp/rclone-install.sh")
-        urllib.request.urlretrieve("https://rclone.org/install.sh", installer)
+        run_command("curl", "-fsSL", "https://rclone.org/install.sh", "-o", installer)
         run_command("bash", installer)
+    run_command("rclone", "version")
     destination = Path.home() / ".config" / "rclone" / "rclone.conf"
     destination.parent.mkdir(parents=True, exist_ok=True)
     configs = sorted(INPUT_ROOT.rglob("rclone.conf")) if INPUT_ROOT.is_dir() else []
@@ -123,7 +124,7 @@ def setup_rclone() -> Path:
         raise ValueError("Multiple rclone.conf files are mounted; attach only one")
     if configs:
         shutil.copyfile(configs[0], destination)
-    elif not destination.is_file():
+    else:
         client = None
         client_checked = False
 
@@ -153,37 +154,36 @@ def setup_rclone() -> Path:
             or secret_value("RCLONE_CONF")
             or secret_value("RCLONE_CONFIG_GDRIVE_TOKEN")
         )
-        if not secret:
+        if secret:
+            match = re.search(r"\{.*\}", secret, re.DOTALL)
+            if match is None:
+                raise ValueError("Rclone secret does not contain a token JSON object")
+            token = json.loads(match.group(0))
+            if not token.get("refresh_token"):
+                raise ValueError("Rclone token does not contain a refresh_token")
+
+            def config_value(name):
+                field = re.search(rf"\b{re.escape(name)}\s*=\s*([^\s\"']+)", secret)
+                return field.group(1) if field else None
+
+            scope = config_value("scope") or "drive.readonly"
+            client_id = config_value("client_id") or secret_value("RCLONE_CONFIG_GDRIVE_CLIENT_ID")
+            client_secret = config_value("client_secret") or secret_value(
+                "RCLONE_CONFIG_GDRIVE_CLIENT_SECRET"
+            )
+            team_drive = config_value("team_drive")
+            lines = ["[gdrive]", "type = drive", f"scope = {scope}"]
+            for name, value in (
+                ("client_id", client_id),
+                ("client_secret", client_secret),
+                ("team_drive", team_drive),
+            ):
+                if value:
+                    lines.append(f"{name} = {value}")
+            lines.append(f"token = {json.dumps(token, separators=(',', ':'))}")
+            destination.write_text("\n".join(lines) + "\n", encoding="utf-8")
+        elif not destination.is_file():
             raise RuntimeError("Attach rclone.conf or the RCLONE_CONF Kaggle secret")
-        match = re.search(r"\{.*\}", secret, re.DOTALL)
-        if match is None:
-            raise ValueError("Rclone secret does not contain a token JSON object")
-        token = json.loads(match.group(0))
-        if not token.get("refresh_token"):
-            raise ValueError("Rclone token does not contain a refresh_token")
-
-        def config_value(name):
-            field = re.search(rf"\b{re.escape(name)}\s*=\s*([^\s\"']+)", secret)
-            return field.group(1) if field else None
-
-        scope = config_value("scope") or "drive.readonly"
-        client_id = config_value("client_id") or secret_value("RCLONE_CONFIG_GDRIVE_CLIENT_ID")
-        client_secret = config_value("client_secret") or secret_value(
-            "RCLONE_CONFIG_GDRIVE_CLIENT_SECRET"
-        )
-        team_drive = config_value("team_drive")
-        lines = ["[gdrive]", "type = drive", f"scope = {scope}"]
-        for name, value in (
-            ("client_id", client_id),
-            ("client_secret", client_secret),
-            ("team_drive", team_drive),
-        ):
-            if value:
-                lines.append(f"{name} = {value}")
-        lines.append(f"token = {json.dumps(token, separators=(',', ':'))}")
-        destination.write_text(
-            "\n".join(lines) + "\n", encoding="utf-8"
-        )
     destination.chmod(0o600)
     config = destination.read_text(encoding="utf-8")
     has_client_id = bool(re.search(r"\bclient_id\s*=\s*([^\s\"']+)", config))
@@ -193,6 +193,7 @@ def setup_rclone() -> Path:
         f"has_client_secret={has_client_secret}",
         flush=True,
     )
+    run_command("rclone", "lsd", "gdrive:", "--drive-root-folder-id", HOT2026_ROOT_FOLDER_ID)
     return destination
 
 

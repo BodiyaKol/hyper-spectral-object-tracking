@@ -15,13 +15,14 @@ KERNEL = ROOT / "kaggle" / "submit_universal"
 
 
 @pytest.fixture
-def kernel():
+def kernel(monkeypatch):
     path = KERNEL / "run.py"
     ast.parse(path.read_text(encoding="utf-8"), filename=str(path))
     spec = importlib.util.spec_from_file_location("kaggle_submit_universal", path)
     assert spec is not None and spec.loader is not None
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
+    monkeypatch.setattr(module, "run_command", lambda *args: None)
     return module
 
 
@@ -128,9 +129,64 @@ def test_setup_rclone_uses_mounted_config(tmp_path, kernel, monkeypatch):
     monkeypatch.setattr(kernel, "INPUT_ROOT", inputs)
     monkeypatch.setattr(kernel.shutil, "which", lambda program: "/usr/bin/rclone")
     monkeypatch.setenv("HOME", str(tmp_path / "home"))
+    monkeypatch.setenv("RCLONE_CONF", '{"refresh_token":"ignored-token"}')
     destination = kernel.setup_rclone()
     assert destination.read_text(encoding="utf-8") == source.read_text(encoding="utf-8")
     assert destination.stat().st_mode & 0o777 == 0o600
+
+
+def test_setup_rclone_installs_and_checks_drive_access(tmp_path, kernel, monkeypatch):
+    monkeypatch.setattr(kernel, "INPUT_ROOT", tmp_path / "input")
+    monkeypatch.setattr(kernel.shutil, "which", lambda program: None)
+    monkeypatch.setenv("HOME", str(tmp_path / "home"))
+    monkeypatch.setenv("RCLONE_CONF", '{"refresh_token":"test-token"}')
+    for name in ("RCLONE_CONFIG_GDRIVE_CLIENT_ID", "RCLONE_CONFIG_GDRIVE_CLIENT_SECRET"):
+        monkeypatch.delenv(name, raising=False)
+    monkeypatch.setitem(sys.modules, "kaggle_secrets", None)
+    commands = []
+    monkeypatch.setattr(kernel, "run_command", lambda *args: commands.append(args))
+    kernel.setup_rclone()
+    assert commands == [
+        ("curl", "-fsSL", "https://rclone.org/install.sh", "-o", Path("/tmp/rclone-install.sh")),
+        ("bash", Path("/tmp/rclone-install.sh")),
+        ("rclone", "version"),
+        (
+            "rclone", "lsd", "gdrive:", "--drive-root-folder-id",
+            "1heJqpBgq42GpbH8y5TFF5IreE5lceqiW",
+        ),
+    ]
+
+
+def test_setup_rclone_refreshes_existing_config_from_secret(tmp_path, kernel, monkeypatch):
+    monkeypatch.setattr(kernel, "INPUT_ROOT", tmp_path / "input")
+    monkeypatch.setattr(kernel.shutil, "which", lambda program: "/usr/bin/rclone")
+    monkeypatch.setenv("HOME", str(tmp_path / "home"))
+    monkeypatch.setenv("RCLONE_CONF", '{"refresh_token":"new-token"}')
+    for name in ("RCLONE_CONFIG_GDRIVE_CLIENT_ID", "RCLONE_CONFIG_GDRIVE_CLIENT_SECRET"):
+        monkeypatch.delenv(name, raising=False)
+    monkeypatch.setitem(sys.modules, "kaggle_secrets", None)
+    destination = tmp_path / "home" / ".config" / "rclone" / "rclone.conf"
+    destination.parent.mkdir(parents=True)
+    destination.write_text("[gdrive]\ntoken = old-token\n", encoding="utf-8")
+    assert 'token = {"refresh_token":"new-token"}\n' in kernel.setup_rclone().read_text()
+
+
+def test_setup_rclone_propagates_drive_access_failure(tmp_path, kernel, monkeypatch):
+    monkeypatch.setattr(kernel, "INPUT_ROOT", tmp_path / "input")
+    monkeypatch.setattr(kernel.shutil, "which", lambda program: "/usr/bin/rclone")
+    monkeypatch.setenv("HOME", str(tmp_path / "home"))
+    monkeypatch.setenv("RCLONE_CONF", '{"refresh_token":"test-token"}')
+    for name in ("RCLONE_CONFIG_GDRIVE_CLIENT_ID", "RCLONE_CONFIG_GDRIVE_CLIENT_SECRET"):
+        monkeypatch.delenv(name, raising=False)
+    monkeypatch.setitem(sys.modules, "kaggle_secrets", None)
+
+    def run_command(*args):
+        if args[:2] == ("rclone", "lsd"):
+            raise RuntimeError("Drive access failed")
+
+    monkeypatch.setattr(kernel, "run_command", run_command)
+    with pytest.raises(RuntimeError, match="Drive access failed"):
+        kernel.setup_rclone()
 
 
 @pytest.mark.parametrize("separator", ["\n", " "])
