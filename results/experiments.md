@@ -80,6 +80,41 @@ That is 2–5% of each video's frames on average. Validation uses the first 60 f
 
 ![Universal model per-sensor metrics](../photos_for_readme/universal_per_sensor_metrics.png)
 
+### Competition validation split
+
+The Kaggle validation split has 75 videos (40 VIS, 22 NIR, 13 RedNIR, 26,860 frames). Only the first box (`init_rect`) is known, so scoring is by Kaggle submission. Inference ran in `kaggle/submit_universal/` on GPU with `best.pt`; archives are downloaded from the organizers' shared Google Drive.
+
+| Sensor | Videos | Tracked by the model |
+|---|---:|---:|
+| VIS | 40 | 22 |
+| NIR | 22 | 22 |
+| RedNIR | 13 | 13 |
+| Total | 75 | 57 |
+
+The other 18 VIS archives hit the Google Drive daily download quota (`downloadQuotaExceeded`). To keep the submission valid, those videos repeat `init_rect` on every frame, so the model did not track them. The submission passes all format checks and scored **0.40923** on the Kaggle public leaderboard. For comparison, the static baseline (`init_rect` on all 75 videos) scored 0.12264. The score likely understates the model, because 24% of the videos are static boxes.
+
+To score a full submission without static boxes, the 18 VIS videos were filled with SAMURAI predictions from our earlier submission (SAMURAI base_plus on false-color frames); the other 57 videos stayed from the universal model. This `submission_universal.csv` scored **0.53017**. It is a combination of two trackers, not a pure universal-model result.
+
+| Submission | 57 videos | 18 VIS videos | Kaggle public |
+|---|---|---|---:|
+| Static baseline | `init_rect` | `init_rect` | 0.12264 |
+| Universal + `init_rect` | universal model | `init_rect` | 0.40923 |
+| `submission_universal.csv` | universal model | SAMURAI | 0.53017 |
+| SAMURAI | SAMURAI | SAMURAI | 0.62364 |
+
+### Untrained vs trained on one video
+
+`scripts/cnn-adapter/compare_universal_video.py` tracks one video with zero-initialized adapters and with `best.pt` and renders a side-by-side video (`results/universal_compare/`, GIF in `photos_for_readme/universal_vs_untrained.gif`). Validation videos were quota-blocked on Google Drive at run time, so the local `automobile4` (VIS, 201 frames, CPU) was used. It is in the training split: 8 of its frames (two 4-frame windows) were used in training.
+
+| `automobile4` | AUC | DP@20 | Mean IoU |
+|---|---:|---:|---:|
+| Zero-init adapters | 0.5393 | 0.7164 | 0.5379 |
+| Trained `best.pt` | 0.5394 | 0.7264 | 0.5380 |
+
+![Untrained vs trained universal model on automobile4](../photos_for_readme/universal_vs_untrained.gif)
+
+Training barely changes this video: AUC and IoU are equal and DP@20 is 0.01 higher. Both models jump to a neighboring car mid-video. Trained projector and prompt-head weights differ from their initialization by only ~0.01–0.04. Zero-init adapters were not evaluated on our 47 validation videos, so the training contribution to the 0.7995 validation AUC is not measured.
+
 ### Limitations
 
 1. Validation clips are 60 frames from the start of each video, while competition videos have 92–764 frames (median 306). Sparse 4-frame training windows do not teach recovery from drift, so quality on full videos is expected to be lower.
