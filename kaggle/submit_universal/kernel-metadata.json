@@ -8,7 +8,13 @@
   "enable_gpu": true,
   "enable_tpu": false,
   "enable_internet": true,
-  "dataset_sources": [],
-  "competition_sources": ["hyperspectral-object-tracking-challenge-2026"],
-  "kernel_sources": ["bohdankolodchak/hot2026-train-universal"]
+  "dataset_sources": [
+    "bohdankolodchak/hot2026-submit-predictions"
+  ],
+  "competition_sources": [
+    "hyperspectral-object-tracking-challenge-2026"
+  ],
+  "kernel_sources": [
+    "bohdankolodchak/hot2026-train-universal"
+  ]
 }

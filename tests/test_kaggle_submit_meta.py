@@ -38,7 +38,8 @@ def test_kernel_metadata():
         "enable_gpu": True,
         "enable_tpu": False,
         "enable_internet": True,
-        "dataset_sources": [],
+        # Predictions of the interrupted earlier run (56 videos), reused on resume.
+        "dataset_sources": ["bohdankolodchak/hot2026-submit-predictions"],
         "competition_sources": ["hyperspectral-object-tracking-challenge-2026"],
         "kernel_sources": ["bohdankolodchak/hot2026-train-universal"],
     }
@@ -535,3 +536,161 @@ def test_stream_video_decodes_each_mosaic_and_uses_false_color_init(kernel, monk
     assert false_color.reads == ["init_rect.txt"]
     assert [entry[0] for entry in seen] == [(2, 3, 16), (2, 3, 16)]
     assert all(entry[1] == np.float32 for entry in seen)
+
+def _write_predictions(path, rows):
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text("".join(row + "\n" for row in rows), encoding="utf-8")
+    return path
+
+
+def test_read_prediction_file_validates_rows(tmp_path, kernel):
+    good = _write_predictions(tmp_path / "a.txt", ["1.00,2.00,3.00,4.00", "5 6 7 8"])
+    assert kernel.read_prediction_file(good, 2) == [[1, 2, 3, 4], [5, 6, 7, 8]]
+    assert kernel.read_prediction_file(good, 3) is None  # truncated
+    bad = _write_predictions(tmp_path / "b.txt", ["1,2,3,4", "1,2,nan,4"])
+    assert kernel.read_prediction_file(bad, 2) is None
+    short = _write_predictions(tmp_path / "c.txt", ["1,2,3,4", "1,2,3"])
+    assert kernel.read_prediction_file(short, 2) is None
+    assert kernel.read_prediction_file(tmp_path / "missing.txt", 2) is None
+
+
+def test_reuse_copies_valid_input_predictions_and_skips_truncated(tmp_path, kernel, monkeypatch):
+    inputs, working = tmp_path / "input", tmp_path / "working"
+    monkeypatch.setattr(kernel, "INPUT_ROOT", inputs)
+    monkeypatch.setattr(kernel, "WORKING_ROOT", working)
+    rows = ["10.00,20.00,5.00,5.00"] * 3
+    found = _write_predictions(inputs / "previous-run" / "predictions" / "vis-cat1.txt", rows)
+    _write_predictions(inputs / "previous-run" / "predictions" / "vis-dog.txt", rows[:2])
+
+    boxes = kernel.reuse_predictions("vis-cat1", 3)
+
+    assert boxes == [[10, 20, 5, 5]] * 3
+    copied = working / "predictions" / "vis-cat1.txt"
+    assert copied.read_text() == found.read_text()
+    assert kernel.reuse_predictions("vis-dog", 3) is None  # truncated: track again
+    assert not (working / "predictions" / "vis-dog.txt").exists()
+    assert kernel.reuse_predictions("vis-head", 3) is None  # never tracked
+
+
+def test_main_loop_reuses_predictions_instead_of_streaming(tmp_path, kernel, monkeypatch):
+    """The per-video loop must not call stream_video for a reusable video."""
+    import inspect
+
+    source = inspect.getsource(kernel.main)
+    reuse_at = source.index("reuse_predictions(video_id, n_frames)")
+    assert reuse_at < source.index("stream_video(")
+    assert "continue" in source[reuse_at : source.index("stream_video(")]
+
+
+class _Result:
+    def __init__(self, returncode=0, stdout="", stderr=""):
+        self.returncode, self.stdout, self.stderr = returncode, stdout, stderr
+
+
+def test_download_archive_single_transfer(tmp_path, kernel, monkeypatch):
+    calls = []
+
+    def fake_rclone(*args):
+        calls.append(args)
+        Path(args[2]).write_bytes(b"zip")
+        return _Result()
+
+    monkeypatch.setattr(kernel, "rclone", fake_rclone)
+    destination = tmp_path / "cache" / "current.zip"
+
+    kernel.download_archive("validation/HSI-VIS/walker1.zip", destination)
+
+    assert destination.read_bytes() == b"zip"
+    assert calls == [
+        (
+            "copyto",
+            "gdrive:validation/HSI-VIS/walker1.zip",
+            destination,
+            f"--drive-root-folder-id={kernel.HOT2026_ROOT_FOLDER_ID}",
+        )
+    ]
+
+
+def test_download_quota_exceeded_uses_server_side_copy_and_deletes_it(
+    tmp_path, kernel, monkeypatch
+):
+    calls = []
+    quota = "googleapi: Error 403: The download quota for this file has been exceeded., downloadQuotaExceeded"
+
+    def fake_rclone(*args):
+        calls.append(args)
+        if args[0] == "copyto" and args[1] == "gdrive:validation/HSI-VIS/headset.zip":
+            return _Result(1, stderr=quota)
+        if args[0] == "copyto" and str(args[1]).startswith(f"gdrive:{kernel.TMP_REMOTE_DIR}/"):
+            Path(args[2]).write_bytes(b"zip")
+        return _Result()
+
+    monkeypatch.setattr(kernel, "rclone", fake_rclone)
+    destination = tmp_path / "current.zip"
+
+    kernel.download_archive("validation/HSI-VIS/headset.zip", destination)
+
+    assert destination.read_bytes() == b"zip"
+    server_copy, fetch, delete = calls[1], calls[2], calls[3]
+    temporary = server_copy[2]
+    assert temporary.startswith(f"gdrive:{kernel.TMP_REMOTE_DIR}/") and temporary.endswith(".zip")
+    assert server_copy[0] == "copyto"
+    assert server_copy[1] == (
+        f"gdrive,root_folder_id={kernel.HOT2026_ROOT_FOLDER_ID}:validation/HSI-VIS/headset.zip"
+    )
+    assert "--drive-server-side-across-configs" in server_copy
+    assert fetch == ("copyto", temporary, destination)  # own Drive: no root override
+    assert delete == ("deletefile", temporary)
+
+
+def test_temporary_copy_is_deleted_even_when_download_fails(tmp_path, kernel, monkeypatch):
+    calls = []
+
+    def fake_rclone(*args):
+        calls.append(args)
+        if args[0] == "copyto" and args[1].startswith("gdrive:validation/"):
+            return _Result(1, stderr="downloadQuotaExceeded")
+        if args[0] == "copyto" and str(args[1]).startswith(f"gdrive:{kernel.TMP_REMOTE_DIR}/"):
+            return _Result(1, stderr="network error")
+        return _Result()
+
+    monkeypatch.setattr(kernel, "rclone", fake_rclone)
+
+    with pytest.raises(RuntimeError, match="temporary copy"):
+        kernel.download_archive("validation/HSI-VIS/headset.zip", tmp_path / "current.zip")
+    assert calls[-1][0] == "deletefile"
+
+
+def test_other_download_errors_do_not_use_the_fallback(tmp_path, kernel, monkeypatch):
+    calls = []
+    monkeypatch.setattr(
+        kernel, "rclone", lambda *args: calls.append(args) or _Result(1, stderr="not found")
+    )
+
+    with pytest.raises(RuntimeError, match="copyto failed"):
+        kernel.download_archive("validation/HSI-VIS/x.zip", tmp_path / "current.zip")
+    assert len(calls) == 1
+
+
+def test_cached_archive_reader_reads_local_file_and_falls_back(tmp_path, kernel):
+    local = tmp_path / "current.zip"
+    local.write_bytes(b"0123456789")
+    remote = SimpleNamespace(read_range=lambda path, offset, count: b"remote")
+    reader = kernel.CachedArchiveReader(remote, {"validation/HSI-VIS/a.zip": local})
+
+    assert reader.read_range("validation/HSI-VIS/a.zip", 2, 3) == b"234"
+    assert reader.read_range("validation/HSI-NIR-FalseColor/a/0001.jpg", 0, 4) == b"remote"
+
+
+def test_reuse_finds_predictions_at_dataset_root(tmp_path, kernel, monkeypatch):
+    inputs = tmp_path / "input"
+    monkeypatch.setattr(kernel, "INPUT_ROOT", inputs)
+    monkeypatch.setattr(kernel, "WORKING_ROOT", tmp_path / "working")
+    _write_predictions(
+        inputs / "datasets" / "bohdankolodchak" / "hot2026-submit-predictions" / "nir-bee2.txt",
+        ["1,2,3,4"] * 2,
+    )
+    _write_predictions(inputs / "other" / "nir-bee3.txt", ["1,2,3,4"] * 2)  # not a predictions dir
+
+    assert kernel.reuse_predictions("nir-bee2", 2) == [[1, 2, 3, 4]] * 2
+    assert kernel.reuse_predictions("nir-bee3", 2) is None

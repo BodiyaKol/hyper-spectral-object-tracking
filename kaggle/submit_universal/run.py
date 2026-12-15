@@ -2,6 +2,7 @@
 
 import io
 import json
+import math
 import os
 import platform
 import re
@@ -10,6 +11,7 @@ import subprocess
 import sys
 import time
 import traceback
+import uuid
 import zipfile
 from collections import defaultdict
 from pathlib import Path
@@ -27,6 +29,9 @@ INPUT_ROOT = Path("/kaggle/input")
 WORKING_ROOT = Path("/kaggle/working")
 REPORT_PATH = WORKING_ROOT / "submit_universal_summary.json"
 SAMPLE_NAMES = ("sample_submission.csv", "sample_submisson.csv")
+CACHE_DIR = Path("/tmp/hot2026_cache")
+TMP_REMOTE_DIR = "_hot2026_tmp"
+QUOTA_MARKERS = ("downloadquotaexceeded", "download quota")
 RCLONE_OPTION_NAMES = {
     "type", "scope", "client_id", "client_secret", "token", "team_drive", "root_folder_id",
 }
@@ -281,6 +286,133 @@ class FallbackReader:
         return self.fallback_remote.read_range(path, offset, count)
 
 
+def read_prediction_file(path: Path, n_frames: int) -> list[list[float]] | None:
+    """Boxes of a predictions/<video_id>.txt, or None unless it has exactly n_frames valid rows.
+
+    Rows are ``x,y,w,h`` as written by ``write_boxes`` (commas and/or whitespace).
+    """
+    try:
+        lines = path.read_text(encoding="utf-8").splitlines()
+    except (OSError, UnicodeDecodeError):
+        return None
+    lines = [line for line in lines if line.strip()]
+    if len(lines) != n_frames:
+        return None
+    boxes = []
+    for line in lines:
+        parts = [part for part in re.split(r"[,\s]+", line.strip()) if part]
+        if len(parts) != 4:
+            return None
+        try:
+            box = [float(part) for part in parts]
+        except ValueError:
+            return None
+        if not all(math.isfinite(value) for value in box):
+            return None
+        boxes.append(box)
+    return boxes
+
+
+def reuse_predictions(video_id: str, n_frames: int) -> list[list[float]] | None:
+    """Reuse a complete predictions/<video_id>.txt from this or a previous run.
+
+    Looks in /kaggle/working/predictions and in any mounted input (e.g. the
+    output of an earlier, interrupted run of this kernel). A valid file is
+    copied to /kaggle/working/predictions so the output stays complete.
+    """
+    target = WORKING_ROOT / "predictions" / f"{video_id}.txt"
+    candidates = [target]
+    if INPUT_ROOT.is_dir():
+        # A predictions/ folder of an earlier run's output, or a dataset made from it
+        # (e.g. .../hot2026-submit-predictions/<video_id>.txt); contents are validated.
+        candidates += sorted(
+            path
+            for path in INPUT_ROOT.rglob(f"{video_id}.txt")
+            if any("predictions" in part for part in path.relative_to(INPUT_ROOT).parent.parts)
+        )
+    for path in candidates:
+        if not path.is_file():
+            continue
+        boxes = read_prediction_file(path, n_frames)
+        if boxes is None:
+            print(f"Ignoring incomplete or invalid {path}", flush=True)
+            continue
+        if path != target:
+            target.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copyfile(path, target)
+        print(f"Reused {video_id}: {n_frames} frames from {path}", flush=True)
+        return boxes
+    return None
+
+
+def rclone(*args) -> subprocess.CompletedProcess:
+    """Run rclone, echoing the command and its output; never raises on failure."""
+    print("Running: rclone", " ".join(str(arg) for arg in args), flush=True)
+    result = subprocess.run(
+        ["rclone", *(str(arg) for arg in args)], capture_output=True, text=True, check=False
+    )
+    output = (result.stdout + result.stderr).strip()
+    if output:
+        print(output[-2000:], flush=True)
+    return result
+
+
+def download_archive(remote_path: str, destination: Path) -> None:
+    """Download one Drive archive with a single transfer.
+
+    Reading hundreds of byte ranges of a shared file counts as hundreds of
+    downloads and trips Google's per-file ``downloadQuotaExceeded``. One whole
+    download is far cheaper. If the quota is already exceeded, the file is
+    first copied server-side into the user's own Drive (a new file with its own
+    quota), downloaded from there, and the temporary copy is deleted.
+    """
+    destination.parent.mkdir(parents=True, exist_ok=True)
+    destination.unlink(missing_ok=True)
+    root = f"--drive-root-folder-id={HOT2026_ROOT_FOLDER_ID}"
+    result = rclone("copyto", f"gdrive:{remote_path}", destination, root)
+    if result.returncode == 0 and destination.is_file():
+        return
+    output = (result.stdout + result.stderr).lower()
+    if not any(marker in output for marker in QUOTA_MARKERS):
+        raise RuntimeError(f"rclone copyto failed for {remote_path} (exit {result.returncode})")
+    temporary = f"gdrive:{TMP_REMOTE_DIR}/{uuid.uuid4().hex}.zip"
+    print(f"Download quota exceeded for {remote_path}; copying via {temporary}", flush=True)
+    try:
+        # Source keeps the HOT2026 root via a connection-string option; the
+        # destination is the user's own My Drive (no root override).
+        copied = rclone(
+            "copyto",
+            f"gdrive,root_folder_id={HOT2026_ROOT_FOLDER_ID}:{remote_path}",
+            temporary,
+            "--drive-server-side-across-configs",
+        )
+        if copied.returncode != 0:
+            raise RuntimeError(f"Server-side copy of {remote_path} failed")
+        fetched = rclone("copyto", temporary, destination)
+        if fetched.returncode != 0 or not destination.is_file():
+            raise RuntimeError(f"Download of the temporary copy {temporary} failed")
+    finally:
+        deleted = rclone("deletefile", temporary)
+        if deleted.returncode != 0:
+            print(f"Could not delete {temporary}; remove it from your Drive", flush=True)
+
+
+class CachedArchiveReader:
+    """read_range over locally downloaded archives, falling back to the remote."""
+
+    def __init__(self, remote, local_files: dict[str, Path]):
+        self.remote = remote
+        self.local_files = local_files
+
+    def read_range(self, path, offset, count):
+        local = self.local_files.get(path)
+        if local is None:
+            return self.remote.read_range(path, offset, count)
+        with local.open("rb") as file:
+            file.seek(offset)
+            return file.read(count)
+
+
 def validate_sample_frames(sample_path, counts):
     from hsi_tracking.submission import read_sample_ids, split_row_id
 
@@ -414,20 +546,37 @@ def main():
         predictions, init_rects, frame_sizes = {}, {}, {}
         predictions_dir = WORKING_ROOT / "predictions"
         predictions_dir.mkdir(parents=True, exist_ok=True)
+        report["reused_videos"] = []
         for video_id, n_frames in counts.items():
+            reused = reuse_predictions(video_id, n_frames)
+            if reused is not None:
+                predictions[video_id] = reused
+                report["reused_videos"].append(video_id)
+                report["video_count"] += 1
+                continue
             started = time.monotonic()
+            local_files = {}
             try:
+                hsi_row = sources[video_id].get("hsi") or {}
+                if hsi_row.get("kind") == "zip":
+                    archive = CACHE_DIR / "current.zip"
+                    download_archive(hsi_row["remote_path"], archive)
+                    local_files[hsi_row["remote_path"]] = archive
                 boxes, init_box, frame_size = stream_video(
-                    remote, sources[video_id], video_id, n_frames, model, cfg
+                    CachedArchiveReader(remote, local_files),
+                    sources[video_id], video_id, n_frames, model, cfg,
                 )
             finally:
                 report["video_seconds"][video_id] = time.monotonic() - started
+                for path in local_files.values():
+                    path.unlink(missing_ok=True)
             write_boxes(predictions_dir / f"{video_id}.txt", boxes)
             predictions[video_id] = boxes
             init_rects[video_id] = init_box
             frame_sizes[video_id] = frame_size
             report["video_count"] += 1
             print(f"Tracked {video_id}: {n_frames} frames", flush=True)
+        print(f"Reused {len(report['reused_videos'])} videos from earlier runs", flush=True)
         submission_path = WORKING_ROOT / "submission.csv"
         report["row_count"] = write_submission(predictions, sample_path, submission_path)
         checks = validate_submission(submission_path, sample_path, init_rects, frame_sizes)
