@@ -1,0 +1,8 @@
+# Extra dependencies for running the HSI-ViPT tracker (on top of requirements.txt).
+# Install PyTorch first for your platform: https://pytorch.org/get-started/locally/
+PyYAML>=6.0
+easydict>=1.13
+scipy>=1.7
+timm>=0.5.4
+tensorboardX>=2.6
+gdown>=5.0

@@ -26,6 +26,7 @@ data/processed/*
 models/*
 !models/.gitkeep
 !models/README.md
+!models/universal/
 results/predictions/*
 results/plots/*
 !results/plots/.gitkeep

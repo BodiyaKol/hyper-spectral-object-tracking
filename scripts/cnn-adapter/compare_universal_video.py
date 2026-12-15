@@ -129,7 +129,7 @@ def main(argv=None):
 	parser.add_argument("--data", type=Path, default=PROJECT_ROOT / "data" / "automobile4")
 	parser.add_argument("--sensor", default="VIS", choices=("VIS", "NIR", "RedNIR"))
 	parser.add_argument(
-		"--checkpoint", type=Path, default=PROJECT_ROOT / "outputs/train_universal/universal_run/best.pt"
+		"--checkpoint", type=Path, default=PROJECT_ROOT / "models/universal/universal_adapters_best.pt"
 	)
 	parser.add_argument(
 		"--base-checkpoint", type=Path, default=PROJECT_ROOT / "third_party/ViPT/models/ViPT_deep_rgbt.pth"
