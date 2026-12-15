@@ -89,7 +89,7 @@ def render(sequence, sensor, ground_truth, runs, scores, out_mp4, out_gif, fps, 
 	zoom = max(1, round(480 / width))
 	header = 46
 	panel_w, panel_h = width * zoom, height * zoom + header
-	writer = cv2.VideoWriter(str(out_mp4), cv2.VideoWriter_fourcc(*"mp4v"), fps, (panel_w * 2, panel_h))
+	writer = cv2.VideoWriter(str(out_mp4), cv2.VideoWriter_fourcc(*"mp4v"), fps, (panel_w * len(panels), panel_h))
 	gif_frames = []
 	try:
 		for index in range(len(sequence)):
